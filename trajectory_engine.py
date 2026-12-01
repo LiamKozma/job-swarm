@@ -24,9 +24,11 @@ densify automatically as the nightly corpus accumulates.
 """
 
 import glob
+import html
 import json
 import math
 import os
+import re
 from datetime import datetime
 from typing import Optional
 
@@ -498,7 +500,13 @@ def run_filter_engine(ingest_payload_path: Optional[str], profile,
     backlog = swarm_db.docs_missing_embeddings(conn)
     if backlog:
         model = _get_model()
-        texts = [r["text"][:6000] for r in backlog]
+        # Belt-and-braces entity strip: docs stored before the ats_engine
+        # _clean_html fix (2026-08-25) carry escaped-HTML soup; embedding
+        # that noise poisons every fit/taste score downstream. No-op on
+        # clean text.
+        texts = [re.sub(r"\s+", " ", re.sub(
+            r"<[^>]+>", " ", html.unescape(html.unescape(r["text"]))))[:6000]
+            for r in backlog]
         batch = 16
         while True:
             try:

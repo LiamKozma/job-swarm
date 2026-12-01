@@ -19,7 +19,8 @@ import json
 import os
 import random
 import re
-from datetime import datetime
+import shutil
+from datetime import datetime, timezone
 
 import aiohttp
 import numpy as np
@@ -86,29 +87,54 @@ _STYLE_RULES = (
 
 _LLM_SEMAPHORE = asyncio.Semaphore(4)   # vLLM batches internally; 4 in flight is plenty
 
-# ---------------------------------------------------------------------------
-# Pre-send lint (2026-07-05 audit M5): mechanical send-safety net under the
-# LLM verify pass. A draft that trips any pattern must not be sent as-is;
-# the reasons ride on the dossier and the inbox card so the human sees WHY.
-# ---------------------------------------------------------------------------
-_LINT_PATTERNS = (
-    (re.compile(r"\[ADD [^\]]*\]?"), "unfilled [ADD ...] placeholder"),
-    (re.compile(r"alexmorgan-smoketest|alex\s+morgan", re.I),
-     "cites the synthetic smoke-test profile"),
-    (re.compile(r"https?://|\bwww\."), "URL in body (first-touch spam trigger)"),
-)
+# =====================================================================
+# CANDIDATE PERSONA (2026-09-28 rank fix) - THE one place the posting
+# re-rank's picture of Liam lives. The old re-rank prompt hard-coded a
+# July persona ("his actual depth is research and modeling ... rank infra
+# roles BELOW research-scientist / quant / comp-bio") that contradicted the
+# Sep-10 resume headline and the 2026-09-01 priority lane; the audit found
+# the re-rank order ANTI-correlated with the swarm's own score on 7/8 nights.
+# At run time _candidate_persona() prefers the Summary + Skills of the
+# current resume.tex (JOB_SWARM_RESUME_TEX, or <profile dir>/resume.tex, or
+# <profile dir>/../resume/generated/master/resume.tex) and falls back to
+# CANDIDATE_PERSONA below. _PERSONA_LANES (Liam's binding lane decisions,
+# 2026-09-28) is always appended. Edit HERE when the resume moves.
+# =====================================================================
+CANDIDATE_PERSONA = (
+    "Liam Kozma - M.S. Statistics (UGA, completed May 2026); early career "
+    "(part-time data-science contracting for USACE/ERDC, Aug 2024 - Aug 2026, no "
+    "full-time industry SWE years). Headline: GPU and LLM systems engineer. "
+    "qecdrift: CuPy GPU particle filter for quantum error-correction drift "
+    "(1M particles at ~2 ms/update on an H100, GPU/CPU "
+    "parity tests; replay of Google's 105-qubit Willow data). Two nightly "
+    "multi-stage LLM pipelines on SLURM under vLLM (Llama-3.3-70B AWQ on "
+    "2x A100) with calibrated LLM-as-judge evals, "
+    "guided-JSON decoding fallback ladders, CUDA-OOM batch halving, vLLM "
+    "readiness probes, LangGraph. vigil: headless Claude Code agent harness "
+    "with tool-permission sandboxing and compile-repair loops. Statistics: "
+    "Bayesian inference/MCMC, particle filters, isotonic calibration, FDR "
+    "control. Thesis + Springer chapter: protein-language-model transfer "
+    "(heads over frozen ESM-2/ESM-C). B.S. Biochemical Engineering (bench "
+    "years are background only - bench/wet-lab roles are out of scope).")
+_PERSONA_LANES = (
+    "TOP lanes (rank these first when he clears the screen): forward-deployed "
+    "engineer, applied AI/ML engineer, research engineer, ML infrastructure / "
+    "inference / GPU performance engineer, LLM evals / agents / devtools "
+    "engineer, AI solutions engineer, ML-focused data scientist - at AI labs, "
+    "AI-infra companies (inference, GPU cloud, serving), applied-AI / FDE "
+    "startups and LLM eval / agent / devtools companies. SECONDARY: "
+    "computational roles at bio-ML / protein-design startups, QEC / decoding "
+    "/ software roles at quantum companies, ML / GPU-infra roles at ML-heavy "
+    "quant firms, national labs / federal. STRETCH (rank below top-lane roles "
+    "he can win): research-scientist roles that require a PhD, roles asking "
+    "3-4 years. Honest gaps: Kubernetes/Terraform operations, C++/Rust "
+    "systems, pre-training LLMs from scratch. NOT gaps: CUDA/GPU programming "
+    "(CuPy kernels on H100), LLM serving (vLLM), LLM evals/judges, agent "
+    "harnesses.")
 
-
-def _lint_draft(*texts) -> list:
-    """Reasons this draft is not sendable as written (empty list = clean)."""
-    reasons = []
-    for t in texts:
-        if not t:
-            continue
-        for rx, why in _LINT_PATTERNS:
-            if rx.search(str(t)) and why not in reasons:
-                reasons.append(why)
-    return reasons
+# (The pre-send lint and its patterns were retired 2026-07-15 with the memo
+# drafter - they only ever policed generated memo text. The warm lane now
+# hands over a contact and a dossier; the human writes the email.)
 
 
 # =====================================================================
@@ -172,16 +198,10 @@ _AUDIT_SCHEMA = {
                  "distribution_shift_risk", "alignment_score",
                  "intervention_vector"],
 }
-_MEMO_SCHEMA = {
-    "type": "object",
-    "properties": {"subject": {"type": "string"}, "body": {"type": "string"}},
-    "required": ["subject", "body"],
-}
 _APP_SCHEMA = {
     "type": "object",
     "properties": {
         "note": {"type": "string"},
-        "cover_letter": {"type": "string"},
         "resume_bullets": {
             "type": "array",
             "items": {"type": "object",
@@ -193,7 +213,7 @@ _APP_SCHEMA = {
         "keywords_missing": {"type": "array", "items": {"type": "string"}},
         "likely_interview_topics": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["note", "cover_letter", "resume_bullets", "keywords_matched",
+    "required": ["note", "resume_bullets", "keywords_matched",
                  "keywords_missing", "likely_interview_topics"],
 }
 
@@ -213,20 +233,85 @@ def _evidence_block(org: dict, n: int = 6, excerpt_chars: int = 700) -> str:
 # Seniority heuristics for posting ranking: an MS new grad won't clear a
 # Staff/Manager screen, and 'graduate program' style roles are the archetype
 # to hunt (e.g. IMC Graduate Quant Researcher at $250-300k).
+#
+# 2026-07-13 audit: two leaks fixed here. (1) The "TL" abbreviation (tech/team
+# lead) sailed past _SENIOR_RE because the word "lead" isn't spelled out - an
+# OpenAI "TL, Research Inference" (staff comp $380-555K) landed in the top-12
+# for a graduating MS candidate. Added \btl\b and the Sr. abbreviation. (2)
+# Interns were jammed into _SENIOR_RE only to borrow its ×0.75 penalty, but
+# _score_posting checks _EARLY_RE FIRST, so a "Campus ... (Intern)" title
+# matched "campus" and got the +15% EARLY boost instead - the exact reason the
+# Jump campus-intern roles ranked high AND printed a contradictory "SENIOR:
+# ...(Intern)" label. Interns now have their own regex and their own branch
+# (checked before EARLY), so campus/graduate wording can't rescue them. The
+# candidate is graduating and wants full-time; an internship is a hard demote,
+# not a boost. Set JOB_SWARM_INTERN_MULT=1.0 to neutralize if that changes.
+# "(?<!technical )staff": "Member of Technical Staff" is the standard
+# AI-lab IC title at every level — it produced a "SENIOR: ... (New Grad)"
+# card and mispenalized MTS titles ×0.75 (2026-08-25 audit).
 _SENIOR_RE = re.compile(
-    r"\b(senior|staff|principal|lead|manager|director|head|vp|vice president|"
-    r"distinguished|supervisory|intern(?:ship)?)\b", re.I)
+    r"\b(senior|sr\.?|(?<!technical )staff|principal|lead|tl|manager|director|"
+    r"head|vp|vice president|distinguished|supervisory)\b", re.I)
+_INTERN_RE = re.compile(r"\b(intern|internship|co-?op)\b", re.I)
 _EARLY_RE = re.compile(
     r"\b(graduate|new grad|entry[- ]level|junior|early[- ]career|campus|"
     r"university grad)\b", re.I)
+_INTERN_MULT = float(os.environ.get("JOB_SWARM_INTERN_MULT", "0.55"))
+# Wet-lab-primary titles (2026-08-24): the candidate HAS ~3 years at the
+# bench (Yan lab, metabolic engineering - E. coli protein production), so
+# "years of laboratory experience" reqs are MET when a computational role
+# lists them - but bench-primary roles are excluded by stated preference.
+# Title-only check, deliberately: posting BODIES at biotech orgs mention
+# assays/bioprocess constantly, and the cosine matcher can't encode "not".
+_WETLAB_RE = re.compile(
+    r"\b(wet[- ]?lab|bench|cell culture|assay|fermentation|bioprocess|"
+    r"upstream process|downstream process|purification|process development|"
+    r"in.?vivo|histology|formulation|process engineer|validation engineer|"
+    # IQ/OQ/PQ = equipment qualification (pharma manufacturing); CRA =
+    # clinical site monitoring. Both bench/clinical-primary (2026-08-28:
+    # AbbVie "Process Engineer II (IQ,OQ,PQ)" and "Clinical Research
+    # Associate II" hit the top-12 undemoted).
+    r"iq[,/]\s?oq[,/]\s?pq|clinical research associate|"
+    # "Research Assistant" and microscopy titles are bench-primary in
+    # practice (2026-08-29: Harvard "Research Assistant II - DNA Imaging"
+    # took a top-12 slot). Bare "imaging" deliberately NOT added: ML
+    # medical-imaging roles are in-scope computational work.
+    r"research assistant|microscopy)\b", re.I)
+_WETLAB_MULT = float(os.environ.get("JOB_SWARM_WETLAB_MULT", "0.40"))
+# Federal lane (usajobs): stated 2026-08-28 preference — "cheap
+# diversification only, never the day's headline"; the startup/AI-lab lane
+# gets the best hours. 2026-08-29 audit: 5 of 12 top slots were federal
+# with no demote encoded. Demoted, not zeroed: a closes-soon public-path
+# rec still surfaces, visibly tagged FEDERAL, below the primary lane.
+_FEDERAL_MULT = float(os.environ.get("JOB_SWARM_FEDERAL_MULT", "0.55"))
+# Priority lane (2026-09-01): deployed / forward-deployed / solutions-style
+# engineer roles at funded AI startups - the lane where "best-paying" and
+# "fastest" overlap for Liam (Parallel-range pay, weeks-not-months loops,
+# values shipped end-to-end systems + customer-facing delivery). Boosted, not
+# gated: everything else still surfaces, but this lane wins ties and gets the
+# forge slots first. Card tag PRIORITY-LANE is the visible receipt.
+# 2026-09-28: widened to Liam's full TOP-lane list (research engineer, ML
+# infra / inference / GPU performance, LLM evals / agents) - CUDA/GPU and
+# LLM serving are on the resume now (qecdrift CuPy kernels on H100, vLLM
+# pipelines), so these are lanes to push, not gaps to hide.
+_PRIORITY_LANE_RE = re.compile(
+    r"\b(forward[- ]deploy(?:ed|ment)|deploy(?:ed|ment) engineer|"
+    r"solutions? (?:engineer|architect)|customer engineer|"
+    r"field (?:application )?engineer|applied (?:ai|ml|machine learning) "
+    r"(?:engineer|scientist)|ai engineer|ml engineer|machine learning engineer|"
+    r"research engineer|(?:ml|machine learning|ai|gpu|model) "
+    r"(?:infrastructure|infra|platform|systems|serving|performance)|"
+    r"inference|gpu|llms?|evals?|evaluations?|agents?|agentic)\b", re.I)
+_PRIORITY_MULT = float(os.environ.get("JOB_SWARM_PRIORITY_MULT", "1.30"))
 
 
 def _score_posting(p: dict) -> float:
     """fit × repost-forensics × ghost-flags × clearance × seniority.
 
     NO staleness boost - 2026 red-team REFUTED it: posting age predicts
-    ghost jobs, not hard-to-fill desperation, so age is display-only and
-    only the unmaintained penalty survives. Reposts: 'revised' keeps a
+    ghost jobs, not hard-to-fill desperation. (Age IS penalized, but
+    outside this function: _freshness_mult decays stale postings toward
+    _FRESH_FLOOR - a decay, never a reward.) Reposts: 'revised' keeps a
     TRIMMED boost (our native-ID boards have no LinkedIn auto-renewal
     noise, but indecisive-committee risk is real); a RAISED salary remains
     the strongest tell. 'evergreen'/mill downweighted; 'churn' tagged for
@@ -254,14 +339,184 @@ def _score_posting(p: dict) -> float:
         score *= 0.80
     if "wide_salary_band" in flags:
         score *= 0.90
+    # Requirements never fetched (title-only doc): unknown mustn't outrank
+    # verified - mild, because unknown is not bad, just unvetted.
+    if ex.get("desc_unfetched"):
+        score *= 0.80
     title = p.get("title") or ""
-    if _EARLY_RE.search(title):
+    # Intern check FIRST: campus/graduate wording must not rescue an internship
+    # for a graduating full-time candidate (2026-07-13 audit).
+    # 2026-09-28: interns/recruiters are hard-excluded upstream by
+    # _posting_gate; the recruiter guard here only stops "Early Career Talent
+    # Partner" from ever collecting the x1.15 early-career boost again.
+    if _INTERN_RE.search(title):
+        score *= _INTERN_MULT
+    elif _EARLY_RE.search(title) and not _EXCL_RECRUITER_RE.search(title):
         score *= 1.15
     elif _SENIOR_RE.search(title):
         score *= 0.75
-    if not _is_us_tier(ex.get("location")):
-        score *= _NON_US_SCORE_MULT
+    # Bench-primary role: demoted (not zeroed) so a hybrid computational
+    # role inside a process-dev org still surfaces, visibly tagged WET-LAB.
+    if _WETLAB_RE.search(title):
+        score *= _WETLAB_MULT
+    if ex.get("provider") == "usajobs":
+        score *= _FEDERAL_MULT
+    if _PRIORITY_LANE_RE.search(title):
+        score *= _PRIORITY_MULT
+    # (Non-US x0.80 removed 2026-09-28: the pool is US + US-remote ONLY,
+    # enforced as a hard filter by _posting_gate before scoring.)
+    # Org-level ghost risk (_org_ghost_stats): most of this org's postings
+    # sit open > 60 days without closing - tagged GHOST-RISK, x0.7.
+    if ex.get("ghost_risk"):
+        score *= _GHOST_RISK_MULT
+    # Prioritized lanes (AI labs / AI infra / applied-AI+FDE / evals+agents
+    # +devtools, from target_boards.json) win ties.
+    if ex.get("lane") in _TOP_LANES:
+        score *= _TOP_LANE_MULT
+    # Clearly off-target role family (design/frontend/SEO/trading analyst/
+    # quant researcher/...): demoted, not dropped.
+    if _OFF_TARGET_TITLE_RE.search(title):
+        score *= _OFF_TARGET_MULT
     return score
+
+
+# Freshness DECAY for the breadth lane (2026-07-12 audit fix). This is NOT the
+# staleness-BOOST the 2026 red-team refuted (rewarding old postings as "hard to
+# fill" - refuted, age predicts ghost jobs). It is the opposite: the breadth
+# lane's entire thesis is the 24-48h timing edge, and without any freshness term
+# a 9-day-old outranks a same-day posting purely on cosine, so the slate recycled
+# byte-for-byte night after night. A gentle monotonic decay keeps Day-1 postings
+# ahead of week-old ones WITHIN the ranking, without ever boosting age. Full
+# weight through the grace window, then a half-life decay with a floor (a strong
+# old match still surfaces, just below an equally-strong fresh one).
+_FRESH_GRACE_DAYS = float(os.environ.get("JOB_SWARM_FRESH_GRACE_DAYS", "2"))
+_FRESH_HALFLIFE_DAYS = float(os.environ.get("JOB_SWARM_FRESH_HALFLIFE_DAYS", "6"))
+# Floor 0.75 -> 0.45 (2026-08-25 audit): at 0.75 a 54-day-old posting kept a
+# top-12 slot inside the slate's compressed score band, while the queue's own
+# guidance says late applications convert near zero. At 0.45 a 50-day posting
+# needs roughly double the alignment of a Day-1 posting to hold its slot.
+_FRESH_FLOOR = float(os.environ.get("JOB_SWARM_FRESH_FLOOR", "0.45"))
+
+
+def _freshness_mult(days_open) -> float:
+    """1.0 while fresh, decaying to _FRESH_FLOOR as a posting ages. Monotone
+    non-increasing in age - a decay, never an age reward."""
+    try:
+        d = float(days_open or 0.0)
+    except (TypeError, ValueError):
+        return 1.0
+    if d <= _FRESH_GRACE_DAYS:
+        return 1.0
+    decay = 0.5 ** ((d - _FRESH_GRACE_DAYS) / max(_FRESH_HALFLIFE_DAYS, 0.1))
+    return _FRESH_FLOOR + (1.0 - _FRESH_FLOOR) * decay
+
+
+def _stretch_align(postings: list) -> None:
+    """Restore contrast to the slate's alignment scores (2026-08-25 audit).
+    The blended cosine clusters the whole nightly slate into a ~0.08-wide
+    band, so a single nuisance multiplier (freshness, taste ×1.15) outweighed
+    the entire fit spread and regex gate-luck decided the queue. Rank-map
+    align onto [0.25, 0.95]: order within the slate is preserved, but the
+    best fit now carries ~4x the weight of the worst instead of ~1.2x. The
+    raw cosine survives in align_raw."""
+    ranked = sorted((p for p in postings if p.get("align") is not None),
+                    key=lambda p: p["align"])
+    n = len(ranked)
+    if n < 8:   # tiny slate: rank contrast is noise, keep raw cosines
+        return
+    for i, p in enumerate(ranked):
+        p["align_raw"] = p["align"]
+        p["align"] = 0.25 + 0.70 * (i / (n - 1))
+
+
+def _load_universe_lanes(conn):
+    """(centroid matrix, openness vector) from the last persisted universe
+    map, or (None, None). Written by the discovery step each night."""
+    raw = swarm_db.get_meta(conn, "universe_lanes")
+    if not raw:
+        return None, None
+    try:
+        lanes = json.loads(raw)
+        mat = np.asarray([ln["centroid"] for ln in lanes], dtype=np.float32)
+        opens = np.asarray([float(ln.get("openness") or 0.5) for ln in lanes],
+                           dtype=np.float32)
+        if mat.ndim != 2 or not len(mat):
+            return None, None
+        return mat, opens
+    except Exception:
+        return None, None
+
+
+def _lane_openness_mult(embedding, lane_mat, lane_open) -> float:
+    """×[0.75, 1.25] by the junior-openness of the posting's nearest role
+    family (2026-08-25 audit: discovery computed 96%-junior-open lanes that
+    never won queue slots because openness wasn't a ranking term). Neutral
+    1.0 when no map is persisted yet or the embed model changed."""
+    if lane_mat is None or embedding is None:
+        return 1.0
+    v = np.asarray(embedding, dtype=np.float32).ravel()
+    n = float(np.linalg.norm(v))
+    if not n or lane_mat.shape[1] != v.size:
+        return 1.0
+    sims = lane_mat @ (v / n)
+    return float(0.75 + 0.5 * lane_open[int(np.argmax(sims))])
+
+
+# Dedup for the direct-openings slate (2026-07-13 audit fix). The queue and the
+# application forge both sort postings by score and slice the top N with NO
+# collapse of duplicates, so an org that cross-posts one role per region (e.g.
+# ClickHouse "AI Product Engineer - ClickStack" listed for US/UK/CA/DE/NL, and
+# the US variant itself duplicated) filled 6 of 12 review slots and 5 of 8 forge
+# slots with a single job the candidate is weakly matched to - crowding out
+# distinct roles. Two guards: (1) collapse to one slot per (org, normalized
+# title) - location suffix, seniority/intern prefix, and punctuation stripped;
+# (2) a soft per-org cap so even genuinely-distinct near-identical roles from one
+# org (e.g. three Jump campus variants) can't monopolize the slate. Input is
+# assumed score-sorted descending, so first-seen is the best representative.
+_PER_ORG_CAP = int(os.environ.get("JOB_SWARM_PER_ORG_CAP", "2"))
+_LOC_SPLIT_RE = re.compile(r"\s+[-—–]\s+|\s+@\s+", re.I)
+_ROLE_PREFIX_RE = re.compile(r"^\s*(?:senior|sr\.?|staff|principal|lead|tl|"
+                             r"intern|internship|co-?op)\s*[:\-]\s*", re.I)
+
+
+def _norm_title(title: str) -> str:
+    """Normalized role key: strip a seniority/intern prefix, drop the trailing
+    location segment (the LAST '-'/'—'-delimited part - location is reliably the
+    tail; a mid-title specialization like 'Deep Learning' or 'Research
+    Automation' is kept), lowercase, keep only alphanumerics. So the ClickHouse
+    US/UK/DE/NL fan-out collapses to one key, while the three Jump campus
+    variants stay distinct."""
+    t = (title or "").strip()
+    t = _ROLE_PREFIX_RE.sub("", t)
+    parts = _LOC_SPLIT_RE.split(t)
+    if len(parts) > 1:
+        parts = parts[:-1]   # drop the trailing location segment only
+    return re.sub(r"[^a-z0-9]+", "", " ".join(parts).lower())
+
+
+def _dedupe_postings(postings: list, per_org_cap: int = _PER_ORG_CAP) -> list:
+    """Collapse (org, normalized-title) duplicates and cap postings per org,
+    preserving the incoming (score-sorted) order. Best representative wins.
+    Second collapse key (2026-08-25 audit): an org's byte-identical posting
+    BODY under different title decorations — recruiting agencies fan one JD
+    across client reqs ("FDE - Zingage - NY" vs "FDE - NY" both shipped),
+    and _norm_title only strips the trailing location segment."""
+    seen_key, seen_body, per_org, out = set(), set(), {}, []
+    for p in postings:
+        org = p.get("org_key") or ""
+        key = (org, _norm_title(p.get("title") or ""))
+        body = re.sub(r"[^a-z0-9]+", "", (p.get("text") or "").lower())[:4000]
+        body_key = (org, hashlib.sha1(body.encode()).hexdigest()) if body else None
+        if key in seen_key or (body_key and body_key in seen_body):
+            continue
+        if per_org_cap and per_org.get(org, 0) >= per_org_cap:
+            continue
+        seen_key.add(key)
+        if body_key:
+            seen_body.add(body_key)
+        per_org[org] = per_org.get(org, 0) + 1
+        out.append(p)
+    return out
 
 
 # Hard-constraint gates (2026-07-07 matching-report edit). Cosine treats a
@@ -272,48 +527,331 @@ def _score_posting(p: dict) -> float:
 # out of the queue, with the reason surfaced on the card. Deliberately
 # conservative - only unambiguous walls fire, and "preferred"/"or equivalent"/
 # "ability to obtain" phrasings are explicitly spared.
+# Three shapes (2026-08-25 audit: "7 to 10+ years in FP&A", "3+ years
+# building test frameworks", "5+ years in a solutions engineer role" all
+# passed the old experience-word-only pattern):
+#   1. a range "N-M years" / "N to M+ years" — gated on N, the low end,
+#      because that's the eligibility bar ("5-8 years" admits 5),
+#   2. "N years ... experience" (the original),
+#   3. "N years of/in/<doing-verb> X" without the word experience.
+# The verb/preposition list in shape 3 is what keeps company blurbs out:
+# "For 8 years, Scale has been" and "25+ year track record" don't fire.
 _YOE_RE = re.compile(
-    r"(\d{1,2})\+?\s*(?:-\s*\d{1,2}\s*)?(?:years?|yrs?)[\s\w]{0,24}?"
-    r"(?:experience|exp\b)", re.I)
+    r"(\d{1,2})\s*\+?\s*(?:[-–—]|to)\s*(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b"
+    r"|(\d{1,2})\s*(?:\+|or\s+more|plus)?\s*(?:years?|yrs?)[\s\w]{0,24}?(?:experience|exp\b)"
+    r"|(\d{1,2})\s*(?:\+|or\s+more|plus)?\s*(?:years?|yrs?)\s+(?:of\s+\w|in\s+(?:an?\s+|the\s+)?\w|"
+    r"as\s+(?:an?\s+)?\w|"
+    r"building|shipping|supporting|developing|designing|leading|managing|"
+    r"working|deploying|writing|running|operating)"
+    # GAP-AUDIT 2026-09-29: label form "Experience: 5+ years" (Firecrawl x2
+    # reached the queue) and "4+ years as a Software Engineer" (Anthropic
+    # Beneficial Deployments, #2) matched no shape above.
+    r"|\bexperience(?:\s+level)?\s*[:\-\u2013\u2014]\s*(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b", re.I)
+# Spelled-out year counts ("Two or more years...") were invisible to
+# _YOE_RE, which matches digits only — HRT's AI Researcher roles topped the
+# queue two nights running (2026-08-28/29) on exactly this phrasing. The
+# blob is normalized word→digit before gating; the lookahead keeps the sub
+# to year-adjacent mentions ("two or more years", "five plus years",
+# "three (3) years") so ordinary prose numbers are untouched.
+_YOE_WORDNUMS = {"one": "1", "two": "2", "three": "3", "four": "4",
+                 "five": "5", "six": "6", "seven": "7", "eight": "8",
+                 "nine": "9", "ten": "10", "eleven": "11", "twelve": "12",
+                 "fifteen": "15", "twenty": "20"}
+_YOE_WORDNUM_RE = re.compile(
+    r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"fifteen|twenty)\b(?=[\s\w()+]{0,16}?\b(?:years?|yrs?)\b)", re.I)
+# Domain-qualified YoE (2026-08-29 audit): "Two or more years ... training,
+# post-training, or evaluating LLMs at scale" (HRT, drafted at queue #1)
+# and "2 years as a fundamental equity analyst" (Tower) both passed the
+# numeric tiers — 2 yrs clears them — but the candidate's ~2 years are DoD
+# data-science contracting, not these domains. When the stated years are
+# explicitly IN a domain with zero professional years, even a low bar is a
+# recruiter-screen wall. Checked only in the same sentence as the YoE
+# mention; the reason names the domain so the human can override.
+_YOE_DOMAIN_RE = re.compile(
+    r"\b(?:training|post-?training|pre-?training|fine-?tuning)\b[^.]{0,40}"
+    r"\b(?:llms?|large language|foundation models?)\b"
+    # "LLMs at scale" REMOVED 2026-09-28: serving + evaluating LLMs at scale
+    # is resume work now (nightly vLLM pipelines, judge calibration).
+    # Training/pre-training LLMs stays a real gap.
+    r"|\bdeep learning research\b"
+    r"|\b(?:equity|credit)\s+analyst\b|\bbuy[- ]side\b|\bsell[- ]side\b"
+    r"|\bmarket[- ]making\b|\btrading desk\b"
+    # no trailing \b after ++: '+' is a non-word char, so \b would demand a
+    # word char follow and 'C++ ' could never match
+    r"|\bc\+\+(?!\w)", re.I)
 _PHD_REQ_RE = re.compile(
     r"\b(ph\.?\s?d|doctorate|doctoral)\b(?![^.]{0,40}\b(?:preferred|"
     r"a plus|nice to have|or equivalent|or ms|or master)\b)", re.I)
+# "Master's or PhD" / "MS or PhD" lists the PhD as an ALTERNATIVE an MS
+# holder already satisfies - the lookahead above only spares mentions where
+# the alternative comes AFTER the token, so these clamped ×0.20 (2026-08-24
+# audit, surfaced by the Lever qualifications fix).
+_PHD_SPARED_BEFORE_RE = re.compile(
+    r"\b(?:master(?:'?s)?|m\.?s\.?c?|bachelor(?:'?s)?|b\.?s\.?)\b"
+    r"[\s\w.,'()/-]{0,30}?\bor\s+(?:a\s+)?(?:ph\.?\s?d|doctorate|doctoral)\b",
+    re.I)
 _CLEAR_HELD_RE = re.compile(
     r"\b(?:active|current|existing|must\s+(?:have|possess)|maintain\s+an?)\b"
     r"[^.]{0,30}\b(clearance|ts/sci|top\s*secret|security\s+clearance)\b", re.I)
 _CLEAR_OBTAIN_RE = re.compile(
     r"\b(?:ability|able|eligible|eligibility)\b[^.]{0,30}\bobtain\b[^.]{0,20}"
     r"\bclearance\b", re.I)
+# Eligibility walls cosine can't see (2026-08-25 audit — a Sanofi VIE
+# contract, a GS-14 req, and a students-only Zoox role all made the top
+# queue). VIE = France's Volontariat International: EU/EEA citizens aged
+# 18-28 only. VIE deliberately case-sensitive so prose "vie" never fires.
+_VIE_RE = re.compile(r"\bVIE\b|(?i:volontariat\s+international)")
+_GS_RE = re.compile(r"\bGS[-\s]?(\d{1,2})\b")
+# Prerequisite phrasing ("...experience equivalent to at least the GS-13")
+# names the grade BELOW the posted one — strip those mentions before the
+# min-grade ladder logic so a GS-14 req doesn't read as a GS-13 entry.
+_GS_PREREQ_RE = re.compile(
+    r"(?:equivalent\s+to|at\s+least|year\s+at)\s+(?:at\s+least\s+)?"
+    r"(?:the\s+)?GS[-\s]?\d{1,2}\b", re.I)
+_STUDENT_RE = re.compile(
+    r"(?<!or )\bcurrently\s+(?:pursuing|enrolled)\b|\bmust\s+be\s+enrolled\b"
+    # "Current university student graduating between September 2026 - July
+    # 2027" (IMC, 2026-08-28) beat both gates: "current ... student" has no
+    # "currently", and the grad window's 2026 mention passed the min-year
+    # rule. Enrollment-noun phrasing is its own unambiguous wall.
+    r"|(?<!or )\bcurrent\s+(?:university|college|undergraduate|graduate|phd|"
+    r"master'?s?)?\s*student\b",
+    re.I)
+# Class-year hiring cycles (2026-08-27: Voleon "Software Engineer -
+# University Hire 2027" reached the top-12 and got drafted materials; the
+# body's "(Graduating class of 2027)" is a wall for a May-2026 graduate).
+# Captures the year from requirement-shaped graduation clauses; the wall
+# fires only when EVERY captured year is later than the candidate's
+# graduation year, so "class of 2026 or 2027" admits him and passes.
+# "graduating BY/BEFORE <year>" is an upper bound an alumnus satisfies and
+# is deliberately NOT captured. Known false negative: an explicit window
+# starting after his date ("between December 2026 and June 2027") passes
+# on the 2026 mention - ambiguous, left for the human.
+_GRAD_CLASS_RE = re.compile(
+    r"(?:graduat\w+\s+)?class\s+of\s+(20\d{2})"
+    r"|graduat\w+[^.]{0,30}?\b(?:in|during)\s+(?:the\s+)?(?:\w+\s+)?(20\d{2})"
+    r"|(?:expected|anticipated)\s+graduation[^.]{0,30}?(20\d{2})"
+    r"|(?:university|campus|graduate)\s+hire\s*[-(]?\s*(20\d{2})",
+    re.I)
+_GRAD_YEAR = int(os.environ.get("JOB_SWARM_GRAD_YEAR", "2026"))
+
+
+_QUOTE_TR = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'",
+                           "\u201c": '"', "\u201d": '"'})
+
+
+def _norm_quotes(s: str) -> str:
+    """GAP-AUDIT 2026-09-29: every degree/years regex spells the apostrophe
+    ASCII ("master'?s"); board text uses U+2019 ("Master\u2019s, or PhD"),
+    so Cerebras 'Kernel Engineer - New Grad' clamped x0.20 as PhD-required."""
+    return (s or "").translate(_QUOTE_TR)
+
+
+# GAP-AUDIT 2026-09-29: ~40% of the 96 PhD clamps in the 09-29 pool were
+# false: PhD under a Preferred heading (Thinking Machines x8), slash lists
+# ("BS/MS/PhD"), "PhD student, or postdoc" eligibility lists (Jane Street),
+# "A PhD is one signal among many" (Cognition x3).
+_PHD_SLASH_RE = re.compile(
+    r"\b(?:b\.?s\.?c?|m\.?s\.?c?|b\.?a|bachelor'?s?|master'?s?|undergrad\w*)"
+    r"\s*(?:/|,)\s*(?:(?:m\.?s\.?c?|master'?s?)\s*(?:/|,|,?\s*or)\s*)?"
+    r"ph\.?\s?d", re.I)
+_PHD_NEG_NEAR_RE = re.compile(
+    r"ph\.?\s?d\.?\s+(?:student|candidate)s?|postdoc|one signal|not required|"
+    r"more than credentials|research master'?s or ph\.?\s?d|"
+    r"undergraduate,?\s+ph\.?\s?d", re.I)
+
+
+def _phd_required(blob: str) -> bool:
+    if _PHD_SPARED_BEFORE_RE.search(blob) or _PHD_SLASH_RE.search(blob):
+        return False
+    for m in _PHD_REQ_RE.finditer(blob):
+        near = blob[max(0, m.start() - 60):m.end() + 60]
+        if _PHD_NEG_NEAR_RE.search(near):
+            continue
+        before = blob[max(0, m.start() - 700):m.start()]
+        heads = list(_YOE_SOFT_HEAD_RE.finditer(before)) + list(
+            re.finditer(r"we encourage you to apply if you meet some|"
+                        r"strong candidates may also have|nice[- ]to[- ]have",
+                        before, re.I))
+        if heads:
+            last = max(h.end() for h in heads)
+            if not _YOE_HARD_HEAD_RE.search(before[last:]):
+                continue
+        return True
+    return False
+
+
+# GAP-AUDIT 2026-09-29: an explicit graduation WINDOW that starts after
+# May 2026 ("A graduation date in Fall 2026 or Spring 2027" - Scale AI
+# Public Sector New Grad, #22) passed _GRAD_CLASS_RE on its 2026 token.
+_GRAD_TERM_RE = re.compile(
+    r"graduat\w*[^.]{0,40}?\b(spring|summer|fall|autumn|winter|january|may|"
+    r"june|august|december)\s+(20\d{2})", re.I)
+_TERM_MONTH = {"spring": 5, "may": 5, "june": 6, "summer": 8, "august": 8,
+               "fall": 12, "autumn": 12, "december": 12, "winter": 12,
+               "january": 1}
+_GRAD_MONTH = int(os.environ.get("JOB_SWARM_GRAD_MONTH", "5"))
+
+
+def _grad_window_after(blob: str):
+    terms = [(int(y), _TERM_MONTH[t.lower()]) for t, y in _GRAD_TERM_RE.findall(blob)]
+    if terms and min(terms) > (_GRAD_YEAR, _GRAD_MONTH):
+        y, mth = min(terms)
+        return f"graduation window starts {y}-{mth:02d}"
+    return None
 
 
 def _hard_constraints(text: str, title: str) -> tuple:
     """(multiplier, reasons). multiplier<1 means a hard requirement the
     candidate cannot meet was found; reasons are shown on the card. Only
     unambiguous walls clamp - everything else passes at 1.0."""
-    blob = f"{title or ''}. {text or ''}"
+    # Unescape defensively: entity junk in stored text broke the regexes in
+    # both directions (missed 8+ YoE walls, spurious PhD clamps) before the
+    # ingest-side clean; double-unescape is a no-op on clean text.
+    blob = _norm_quotes(html.unescape(html.unescape(f"{title or ''}. {text or ''}")))
+    blob = _YOE_WORDNUM_RE.sub(lambda m: _YOE_WORDNUMS[m.group(1).lower()],
+                               blob)
     reasons = []
     mult = 1.0
     # Years of experience: take the MAX stated requirement. 8+ is a hard wall
     # for an early-career candidate; 6-7 is a strong penalty, not a zero (some
     # "6+ years" reqs still interview a strong new grad).
-    yoe = [int(m) for m in _YOE_RE.findall(blob) if m.isdigit()]
+    yoe = []
+    domain_hits = []
+    for m in _YOE_RE.finditer(blob):
+        nums = [int(g) for g in m.groups() if g and g.isdigit()]
+        if not nums:
+            continue
+        # A range's LOW end is the eligibility bar ("5-8 years" admits
+        # 5); the hardest bar across separate mentions still wins.
+        low = min(nums)
+        yoe.append(low)
+        # Same-sentence domain check: the YoE mention plus its sentence
+        # tail (~90 chars, cut at the first period so an unrelated
+        # next-sentence skill mention can't couple to these years).
+        tail = blob[m.end():m.end() + 90].split(".")[0]
+        dm = _YOE_DOMAIN_RE.search(m.group(0) + tail)
+        if dm:
+            domain_hits.append((low, dm.group(0).strip()))
     max_yoe = max(yoe) if yoe else 0
+    if domain_hits:
+        n, dom = max(domain_hits)
+        mult *= 0.15
+        reasons.append(
+            f"requires {n}+ yrs of '{dom}' - a domain with zero "
+            f"professional years")
     if max_yoe >= 8:
         mult *= 0.05
         reasons.append(f"requires {max_yoe}+ years experience")
     elif max_yoe >= 6:
         mult *= 0.35
         reasons.append(f"requires {max_yoe}+ years experience")
+    # 3-5 stated years: a stretch, not a wall, for a candidate with ~2 years -
+    # penalized so it can't OUTRANK an equally-aligned junior-open role, but
+    # surfaced rather than buried (2026-08-24 audit: a 3+-yrs customer-facing
+    # architect role sat at #1 unpenalized while the brief said "apply today").
+    elif max_yoe >= 3:
+        mult *= 0.65
+        reasons.append(f"requires {max_yoe}+ years experience (STRETCH)")
     # Active clearance ALREADY held (distinct from a sponsor who clears you,
     # and from "ability to obtain" which a US citizen can): a true wall.
     if _CLEAR_HELD_RE.search(blob) and not _CLEAR_OBTAIN_RE.search(blob):
         mult *= 0.05
         reasons.append("requires an active security clearance (not sponsored)")
-    # PhD strictly required (spared when preferred / or-equivalent / or-MS).
-    if _PHD_REQ_RE.search(blob):
+    # PhD strictly required (spared when preferred / or-equivalent / or-MS,
+    # in either order: "PhD or MS" and "Master's or PhD" both pass).
+    if _phd_required(blob):
         mult *= 0.20
         reasons.append("PhD required")
+    # VIE contract: a US citizen cannot take one at all.
+    if _VIE_RE.search(blob):
+        mult *= 0.05
+        reasons.append("VIE contract (EU/EEA citizens 18-28 only)")
+    # Federal GS ladder: applyability is set by the LOWEST grade listed (a
+    # GS-12/13 ladder hires at 12). GS-14/15 require a year at the prior
+    # grade — a wall; GS-13 entry is a hard stretch for MS + ~2 yrs.
+    gs = [int(g) for g in _GS_RE.findall(_GS_PREREQ_RE.sub("", blob))]
+    if gs:
+        entry = min(gs)
+        if entry >= 14:
+            mult *= 0.05
+            reasons.append(f"GS-{entry}: needs a year at GS-{entry - 1}")
+        elif entry == 13:
+            mult *= 0.35
+            reasons.append("GS-13 entry grade (stretch)")
+    # Students-only roles (internships/co-ops/student workers). "or
+    # currently pursuing" as an alternative to a completed degree is spared.
+    if _STUDENT_RE.search(blob):
+        mult *= 0.05
+        reasons.append("requires current student enrollment")
+    # Class-year cycle later than the candidate's graduation (see
+    # _GRAD_CLASS_RE): min() across mentions implements the spared
+    # alternative - any admissible year in the clause lets it pass.
+    grad_years = [int(y) for tup in _GRAD_CLASS_RE.findall(blob)
+                  for y in tup if y]
+    if grad_years and min(grad_years) > _GRAD_YEAR:
+        mult *= 0.05
+        reasons.append(f"class of {min(grad_years)} hiring cycle "
+                       f"(candidate graduated {_GRAD_YEAR})")
+    else:
+        gw = _grad_window_after(blob)
+        if gw:
+            mult *= 0.10
+            reasons.append(f"{gw} (candidate graduated {_GRAD_YEAR}-{_GRAD_MONTH:02d})")
     return mult, reasons
+
+
+# Substance gate (2026-07-12 audit #2). The cosine matcher reads the candidate's
+# infra NOUNS (SLURM, A100/H100, Docker, MLOps) and ranks Platform/Infra roles
+# as his #1 family - while the system's OWN gap analysis says he's missing the
+# CORE of those roles (Kubernetes, Terraform, CUDA/Triton kernels, C++/Rust
+# systems). Those are a defensible-fit wall a research/modeling candidate gets
+# screened out on, not a topic-overlap signal. This is a SOFT demote (unlike the
+# binary _hard_constraints), gated on the honest-gap count the audit asked for:
+# a role whose CORE stack is skills the profile lacks falls below equally-scored
+# roles he can actually win. It never zeroes a role - the human still sees it,
+# tagged with the gap. Deliberately narrow: plain "cuda"/"gpu"/"docker" do NOT
+# fire (he has those); only kernel-authoring / IaC / systems-language cores do.
+_GAP_SKILLS = (
+    ("Kubernetes", re.compile(r"\b(kubernetes|k8s)\b", re.I)),
+    ("Terraform/IaC", re.compile(r"\b(terraform|pulumi|cloudformation)\b", re.I)),
+    # "CUDA/Triton kernels" REMOVED 2026-09-28: GPU kernel-level work is on
+    # the resume (qecdrift CuPy particle filter on H100) - not a gap.
+    ("C++/Rust systems", re.compile(r"(\bc\+\+\b|\brust\b|\bgolang\b)", re.I)),
+    ("low-level systems", re.compile(
+        r"\blow[- ]level\s+(systems?|programming)\b", re.I)),
+)
+_PLATFORM_TITLE_RE = re.compile(
+    # Unambiguous infra words anywhere in the title ("ML Infrastructure",
+    # "Inference & Platform", "SRE"), OR the "<word> engineer" contiguous forms
+    # for the ambiguous words - so "Systems Engineer"/"Performance Engineer"
+    # fire but a research title like "ML Research Engineer, ML Systems" does not.
+    r"\b(platform|infrastructure|infra|sre|site reliability|devops)\b"
+    r"|\b(systems?|reliability|performance)\s+engineer\b", re.I)
+
+
+def _substance_penalty(text: str, title: str) -> tuple:
+    """(multiplier, reasons). Demotes roles whose CORE requirements are skills
+    the candidate does not have - the keyword-surface-vs-substance mismatch the
+    2026-07-12 audit flagged. Fires on the honest-gap COUNT: >=2 core-gap skills
+    anywhere, or >=1 in an explicitly Platform/Infra/Systems-titled role."""
+    blob = f"{title or ''}. {text or ''}"
+    hits = [name for name, rx in _GAP_SKILLS if rx.search(blob)]
+    is_platform = bool(_PLATFORM_TITLE_RE.search(title or ""))
+    # Fire only when the role's PURPOSE is infra: a platform/infra/systems/
+    # performance TITLE (with any gap skill), OR overwhelming evidence (3+ core
+    # gaps) even without such a title. A research/scientist role that merely
+    # lists K8s/CUDA in nice-to-haves is NOT demoted - that would penalize the
+    # candidate's strongest lane (e.g. a Research Engineer at a protein-AI lab).
+    if not ((is_platform and hits) or len(hits) >= 3):
+        return 1.0, []
+    # 0.85 with one core miss, steeper as the gap widens (3+ misses -> 0.70).
+    mult = {1: 0.85, 2: 0.80}.get(len(hits), 0.70)
+    reason = "core stack you lack: " + ", ".join(hits[:3])
+    if len(hits) > 3:
+        reason += f" (+{len(hits) - 3})"
+    return mult, [reason]
 
 
 def _lca_demand_boost(conn, org_key: str) -> float:
@@ -325,6 +863,1038 @@ def _lca_demand_boost(conn, org_key: str) -> float:
     if not prior:
         return 1.0
     return 1.0 + 0.06 * min(float(np.log10(1 + prior[1])), 2.0)
+
+# =====================================================================
+# RANK FIXES (2026-09-28) - hard gates BEFORE scoring / top-30 / drafts
+# =====================================================================
+# The 2026-09-28 audit graded 8 nights of queue: ~60% of top-12 slots were
+# unusable (non-US, bench, senior/manager, recruiter, fellowships, trading-
+# desk junk) because every one of those was a score MULTIPLIER, and the LLM
+# re-rank then shuffled the survivors against the score. Liam's binding
+# decisions (2026-09-28) turn them into deterministic gates applied to the
+# posting pool before anything is scored, drafted or re-ranked:
+#   - US + US-remote ONLY; unknown location is NOT US (positive detector).
+#   - senior/staff/principal/lead/manager/director/head/VP, intern/co-op,
+#     recruiter/talent, sales/account-exec titles: excluded.
+#   - bench/wet-lab (title, or >=2 bench-duty signals in a non-computational
+#     posting body): excluded.
+#   - >=5 required years: excluded; 3-4 years: STRETCH tag.
+#   - liveness: seen in the latest successful fetch of its board (~36h).
+#   - ghost hygiene: org-level GHOST-RISK (x0.7); > 45 days since the
+#     provider's publish date: out of the daily lane.
+#   - fellowships / residencies / short contracts: out of the daily queue,
+#     into the weekly PROGRAMS_WEEKLY.md digest.
+#   - lanes: trading desks outside the ML-quant allowlist and big-pharma /
+#     wet-lab biopharma boards dropped; bio-ML, quantum and quant-ML orgs
+#     narrowed to computational / QEC-software / ML-GPU-infra titles.
+# Every knob is an env var so a night can be re-run without a code edit.
+
+# ---- 1. US-only positive location detector --------------------------------
+_US_STATE_NAMES = (
+    "alabama|alaska|arizona|arkansas|california|colorado|connecticut|"
+    "delaware|florida|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|"
+    "louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|"
+    "missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|"
+    "new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|"
+    "rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|"
+    "virginia|washington|west virginia|wisconsin|wyoming|district of columbia")
+# Major US cities / metros. Deliberately OMITTED because they collide with
+# non-US places: Cambridge (UK), Birmingham (UK), Richmond (BC), Vancouver
+# (BC), London (ON), Paris, Portland is kept (both US), Georgia (country)
+# only via the state list where a US city/state usually co-occurs.
+_US_CITIES = (
+    "san francisco|sf bay area|bay area|south san francisco|palo alto|"
+    "mountain view|menlo park|redwood city|san mateo|san jose|sunnyvale|"
+    "santa clara|cupertino|oakland|berkeley|emeryville|fremont|los angeles|"
+    "santa monica|culver city|pasadena|san diego|sacramento|seattle|"
+    "bellevue|redmond|kirkland|portland|new york|nyc|manhattan|brooklyn|"
+    "jersey city|hoboken|princeton|boston|somerville|waltham|"
+    "chicago|evanston|austin|dallas|plano|houston|san antonio|"
+    "denver|boulder|salt lake city|lehi|phoenix|tempe|scottsdale|atlanta|"
+    "miami|tampa|orlando|raleigh|chapel hill|research triangle|"
+    "charlotte|nashville|pittsburgh|philadelphia|baltimore|arlington|"
+    "reston|mclean|herndon|bethesda|rockville|washington,? d\\.?c|"
+    "minneapolis|st\\.? paul|detroit|ann arbor|columbus|cleveland|cincinnati|"
+    "madison|milwaukee|indianapolis|st\\.? louis|kansas city|omaha|"
+    "albuquerque|los alamos|livermore|oak ridge|knoxville|huntsville|"
+    "richland|lemont|honolulu|anchorage|las vegas|reno|"
+    "new haven|providence|athens, ga|north chicago|pearl river|"
+    "worcester, ma|san luis obispo|san fransisco|fort worth|tarrytown|"
+    "sleepy hollow|east hanover|vancouver, wa|london, ky|paris, tx")
+_US_STRONG_RE = re.compile(
+    r"\b(?:united states(?: of america)?|u\.s\.a?\.?|usa|"
+    r"us[- ](?:remote|based|only)|remote[- ,(]+us\b|"
+    + _US_STATE_NAMES + "|" + _US_CITIES + r")(?![\w])", re.I)
+# Case-SENSITIVE "US" token (the lowercase word "us" is English prose) plus
+# the Workday ", us" country-code tail (AbbVie "North Chicago, us").
+_US_TOKEN_RE = re.compile(
+    r"(?<![\w.])US(?![\w])|,\s*us\s*$|(?i:\bsf\b)|\bNY\b")
+# (bare "DC" is NOT a US token on its own: "Bogota D.C. / DC / Colombia".
+# "Washington, DC" still passes via the state-code rule.)
+_US_STATE_CODE_RE = re.compile(
+    r"(?:,|\s-|\s)\s*(AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|"
+    r"LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|"
+    r"SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)(?![\w])")
+# Non-US places: veto a same-segment state code ("Toronto, ON" never hits;
+# "Toronto, CA" / "Bangalore, IN" must not read as California / Indiana).
+_NON_US_RE = re.compile(
+    r"\b(?:canada|toronto|montreal|montr[eé]al|ottawa|vancouver|calgary|"
+    r"waterloo|ontario|quebec|british columbia|alberta|(?<!new )mexico|"
+    r"brasil|brazil|florian[oó]polis|s[aã]o paulo|remoto|argentina|chile|"
+    r"colombia|india|gift city|gujarat|ahmedabad|bangalore|bengaluru|"
+    r"hyderabad|mumbai|pune|chennai|gurgaon|gurugram|noida|delhi|"
+    r"united kingdom|\buk\b|england|london|scotland|edinburgh|ireland|"
+    r"dublin|limerick|cork|germany|berlin|munich|m[uü]nchen|hamburg|france|"
+    r"paris|nice|lyon|netherlands|amsterdam|switzerland|z[uü]rich|zug|"
+    r"geneva|basel|sweden|stockholm|denmark|copenhagen|norway|oslo|finland|"
+    r"helsinki|spain|madrid|barcelona|italy|milan|rome|austria|vienna|"
+    r"belgium|brussels|poland|warsaw|krak[oó]w|portugal|lisbon|czech|"
+    r"prague|luxembourg|europe|emea|apac|latam|latin america|middle east|"
+    r"dubai|abu dhabi|uae|saudi|qatar|israel|tel aviv|singapore|hong kong|"
+    r"japan|tokyo|china|shanghai|beijing|shenzhen|korea|seoul|taiwan|taipei|"
+    r"australia|sydney|melbourne|new zealand|auckland|philippines|manila|"
+    r"indonesia|vietnam|thailand|malaysia|nigeria|lagos|kenya|nairobi|"
+    r"south africa|egypt|turkey|istanbul|ukraine|romania|bulgaria|serbia|"
+    r"estonia|lithuania|latvia|greece|athens(?!, ga))\b", re.I)
+_REMOTEISH_RE = re.compile(
+    r"\b(?:remote|anywhere|distributed|work from home|wfh|north america|"
+    r"americas|global|worldwide|hybrid|multiple locations|\d+ locations)\b",
+    re.I)
+# US-only language in a posting BODY - only consulted when the location
+# field is bare remote / unknown. Strict phrasings only: "remote (US)",
+# "must be based in the US", "US-based", "authorized to work in the US",
+# "US time zones", a US base-pay range.
+_US_BODY_RE = re.compile(
+    r"\bremote\b[^.\n]{0,25}\b(?:US|U\.S\.|USA|United States)\b"
+    r"|\b(?:US|U\.S\.|USA|United States)[- ](?:based|only|remote)\b"
+    r"|\b(?:based|located|reside|residing|live|living|work)\s+(?:anywhere\s+)?"
+    r"(?:in|within|from)\s+(?:the\s+)?(?:continental\s+|contiguous\s+)?"
+    r"(?:US|U\.S\.|USA|United States)\b"
+    r"|\bauthori[sz]ed to work in the (?:US|U\.S\.|United States)\b"
+    r"|\b(?:US|U\.S\.) (?:time ?zones?|business hours|citizens? only)\b"
+    r"|\b(?:US|U\.S\.) (?:base )?(?:salary|pay|compensation) range\b"
+    r"|\bUnited States (?:base )?(?:salary|pay|compensation) range\b")
+_US_BODY_NEG_RE = re.compile(
+    r"\b(?:anywhere in the world|worldwide|work from anywhere|any time ?zone|"
+    r"emea|latam|apac|europe(?:an)? time ?zones?|india|brazil|brasil)\b",
+    re.I)
+_LOC_SPLIT_SEG_RE = re.compile(r"\s*(?:;|\||/|\bor\b|\band\b|\n|·)\s*", re.I)
+
+
+def _us_segment(seg: str, allow_code: bool = True) -> bool:
+    """One location segment names a US place. allow_code=False for comma
+    sub-pieces: a bare state code is only trusted with its city in view
+    ("Toronto, CA" / "Bangalore, IN" are vetoed by the city)."""
+    if not seg or not seg.strip():
+        return False
+    if _US_STRONG_RE.search(seg) or _US_TOKEN_RE.search(seg):
+        # a strong US token wins even alongside a non-US one in the SAME
+        # segment only when the non-US token is not a country/city that
+        # shares the name (e.g. "Athens, GA" vs "Athens"): handled by the
+        # lookaheads in _NON_US_RE.
+        return True
+    if allow_code and _US_STATE_CODE_RE.search(seg) \
+            and not _NON_US_RE.search(seg):
+        return True
+    return False
+
+
+def _us_location(loc, title: str = "", text: str = "") -> tuple:
+    """(is_us, how). Positive US detection - unknown is NOT US (Liam,
+    2026-09-28). A multi-location posting passes when ANY segment is a US
+    place. A bare remote / unknown location passes only when the posting
+    title carries a US place or the body carries strict US-only language.
+    how: 'loc' | 'title' | 'body' | 'non-us' | 'unknown'."""
+    s = str(loc or "").strip()
+    segs = [x for x in _LOC_SPLIT_SEG_RE.split(s) if x and x.strip()] if s else []
+    # Also try comma-level pieces: "Remote, SF, NYC" / "NYC, Remote".
+    subs = [y for x in segs if "," in x for y in x.split(",") if y.strip()]
+    if s and (_us_segment(s) or any(_us_segment(x) for x in segs)
+              or any(_us_segment(y, allow_code=False) for y in subs)):
+        return True, "loc"
+    named_non_us = bool(s and _NON_US_RE.search(s))
+    ambiguous = (not s) or (not named_non_us) or bool(_REMOTEISH_RE.search(s))
+    if named_non_us and not _REMOTEISH_RE.search(s):
+        return False, "non-us"
+    if not ambiguous:
+        return False, "non-us"
+    # Title location tail ("Research Engineer - New York") - only when the
+    # location field itself names no non-US place.
+    t = title or ""
+    if not named_non_us and t:
+        tail = " ".join(_LOC_SPLIT_RE.split(t)[1:]) or ""
+        if tail and (_us_segment(tail) or any(
+                _us_segment(y, allow_code=False) for y in tail.split(","))):
+            return True, "title"
+    if text and not named_non_us:
+        blob = html.unescape(text)
+        if _US_BODY_RE.search(blob) and not _US_BODY_NEG_RE.search(blob):
+            return True, "body"
+    return False, ("non-us" if named_non_us else "unknown")
+
+
+# ---- 2. Title / body exclusions --------------------------------------------
+_EXCL_SENIOR_RE = re.compile(
+    r"\b(senior|s[eê]nior|sr\.?|(?<!technical )(?<!technical-)staff|"
+    r"principal|lead|leader|tl|tlm|manager|mgr|director|head|vp|svp|evp|"
+    r"chair|chairman|chairperson|"
+    r"vice president|distinguished|supervisory|supervisor|chief|"
+    r"president|partner(?=\s*[-,(]|\s*$))\b", re.I)
+# GAP-AUDIT 2026-09-29: seniority stated only in the BODY (Vapi "MTS,
+# Agentic Release Engineer": "We need a senior/staff engineer to ...").
+# Deliberately narrow: first-person hiring statements only, never "work
+# with senior engineers".
+_BODY_SENIOR_RE = re.compile(
+    r"\b(?:we(?:'re| are)?\s+(?:looking for|seeking|hiring)|we need|this is)\s+"
+    r"(?:an?\s+)?(?:experienced\s+)?(?:senior|staff|principal|lead)"
+    r"(?:\s*/\s*(?:senior|staff|principal|lead))?[\s-]+(?:\w+\s+){0,3}?"
+    r"(?:engineer|scientist|researcher|developer|architect|level)", re.I)
+_EXCL_INTERN_RE = re.compile(
+    r"\b(intern|interns|internship|internships|co-?op|apprentice|"
+    r"apprenticeship|werkstudent|working student|student (?:researcher|"
+    r"worker|assistant|engineer)|summer (?:analyst|associate|student))\b",
+    re.I)
+_EXCL_RECRUITER_RE = re.compile(
+    r"\b(recruit\w*|talent (?:partner|acquisition|sourcer|scout|engineer|"
+    r"lead|coordinator|advisor)|sourcer|sourcing (?:specialist|partner|lead)|"
+    r"people partner|people operations|hr business partner|human resources|"
+    r"headhunter)\b", re.I)
+_EXCL_SALES_RE = re.compile(
+    r"(?<!pre-)(?<!pre )\bsales\b(?!\s+engineer)|\b(account executive|"
+    r"account manager|account director|business development|bdr|sdr|"
+    r"customer success manager|growth marketer|seo)\b", re.I)
+# GTM / marketing words exclude only NON-engineering titles: "Forward
+# Deployed Engineer, GTM" (Notion) and "Software Engineer, Backend,
+# Marketing Product" (Ramp) are engineering roles.
+_EXCL_MARKETING_RE = re.compile(
+    r"\b(gtm|go[- ]to[- ]market|marketing)\b", re.I)
+_ENG_NOUN_RE = re.compile(
+    r"\b(engineer|engineering|developer|scientist|architect)\b", re.I)
+# Bench-primary TITLES. The first group always means bench/clinical/
+# manufacturing work; the second only when the title carries no
+# computational term ("Associate Scientist, Machine Learning" survives).
+_BENCH_TITLE_HARD_RE = re.compile(
+    r"\b(wet[- ]?lab|bench|cell culture|fermentation|bioprocess|"
+    r"upstream process|downstream process|purification|process development|"
+    r"in.?vivo|histology|formulation|process engineer|validation engineer|"
+    r"iq[,/]\s?oq[,/]\s?pq|clinical research associate|research assistant|"
+    r"microscopy|lab(?:oratory)? (?:technician|tech|associate|assistant|"
+    r"manager|operations|coordinator)|technician|vivarium|animal care|"
+    r"sample (?:logistics|management)|reagent|process scientist|"
+    r"manufacturing (?:associate|technician|scientist)|qc analyst|"
+    r"quality control analyst|"
+    # 2026-09-28 review: VA "Clinical Laboratory Scientist" (x15) leaked -
+    # hospital bench work with no computational term and a thin body.
+    r"clinical lab(?:oratory)? scientist|medical lab(?:oratory)? "
+    r"(?:scientist|technologist|technician)|medical technologist|"
+    r"phlebotom\w*|histotechn\w*|cytotechn\w*)\b", re.I)
+_BENCH_TITLE_SOFT_RE = re.compile(
+    r"\b(associate scientist|research associate|scientist\s*(?:i{1,3}|iv|"
+    r"[1-4])|research scientist\s*(?:i{1,3}|iv|[1-4])|biologist|chemist|"
+    r"assay|cell biology|molecular biology|vaccines?|antibody|protein "
+    r"(?:production|purification|expression|engineering)|in vitro|gene "
+    r"editing|cloning|clinical (?:scientist|research|trial))\b", re.I)
+_COMP_TITLE_RE = re.compile(
+    r"\b(computational|machine learning|ml|ai|data|software|bioinformatic\w*|"
+    r"biostatistic\w*|dry[- ]lab|"
+    r"informatics|algorithms?|statistic\w*|modell?ing|models?|platform|"
+    r"infrastructure|deep learning|llms?|compute|in silico|quantitative|"
+    r"developer|research engineer|inference|gpu|systems engineer|"
+    r"forward[- ]deployed|mle|analytics|automation engineer)\b", re.I)
+# Bench DUTIES in a posting body (distinct-pattern count). Only consulted
+# when the title is not computational, and needs >= 2 distinct signals, so
+# an ML role that "partners with wet-lab teams on assay data" survives.
+_BENCH_BODY_RES = [re.compile(p, re.I) for p in (
+    r"\bwet[- ]lab\b",
+    r"\b(?:cell|tissue|mammalian|bacterial) cultures?\b|\bcell lines?\b",
+    r"\baseptic",
+    r"\bpipett",
+    r"\b(?:rt-?|q)?pcr\b",
+    r"\bflow cytometry\b|\bfacs\b",
+    r"\bwestern blots?\b|\belisa\b",
+    r"\bassay development\b|\bcell-based assays\b|\b(?:perform|execut|"
+    r"run|troubleshoot)\w*\s+(?:[\w-]+\s+){0,3}assays\b",
+    r"\b(?:plasmid|molecular) cloning\b|\bmolecular biology techniques\b",
+    r"\blaboratory (?:equipment|operations|notebooks?|environment|supplies|"
+    r"activities|work)\b|\bhands-on (?:lab|laboratory)\b|\blab[- ]based\b|"
+    r"\bat the bench\b|\bbench(?:[- ]?top)? (?:work|experiments|science)\b",
+    r"\bin vivo\b|\brodents?\b|\banimal (?:models|studies|handling)\b",
+    r"\b(?:perform|execute|conduct)\w*\s+(?:[\w-]+\s+){0,2}experiments\b",
+    r"\bsample (?:preparation|receipt|storage)\b|\baliquot",
+    r"\bc?gmp\b|\bglp\b|\bgood laboratory practice\b",
+    r"\bbsl-?[123]\b|\bbiosafety\b",
+    r"\bngs (?:library|protocols?|methods)\b|\blibrary prep",
+    r"\breagents?\b",
+    r"\bprotocols?\b[^.]{0,40}\b(?:lab|bench|experiment|ngs|sample)\w*",
+)]
+_BENCH_BODY_MIN = int(os.environ.get("JOB_SWARM_BENCH_BODY_MIN", "2"))
+# Years-of-experience gates (Liam 2026-09-28): >= 5 required -> excluded;
+# 3-4 -> STRETCH tag (the x0.65 in _hard_constraints still applies).
+_YOE_EXCLUDE_MIN = int(os.environ.get("JOB_SWARM_YOE_EXCLUDE_MIN", "5"))
+_YOE_STRETCH_MIN = int(os.environ.get("JOB_SWARM_YOE_STRETCH_MIN", "3"))
+_YOE_SOFT_RE = re.compile(
+    r"\b(preferred|nice[- ]to[- ]have|a plus|bonus|ideally|desirable|"
+    r"not required|is a plus|would be great)\b", re.I)
+_YOE_ALT_RE = re.compile(
+    r"\b(?:master'?s?|m\.?s\.?c?|ms|ph\.?\s?d|doctorate|graduate degree|"
+    r"advanced degree|bachelor'?s?|b\.?s\.?|ba)\b", re.I)
+# A "Preferred / Nice to have / Bonus" HEADING shortly before the mention.
+_YOE_SOFT_HEAD_RE = re.compile(
+    r"\b(?:preferred|desired|bonus)\s+(?:qualifications|skills|experience|"
+    r"requirements)\b|\b(?:nice[- ]to[- ]haves?|bonus points|pluses)\b"
+    r"|\b(?:preferred|bonus)\s*:", re.I)
+_YOE_HARD_HEAD_RE = re.compile(
+    r"\b(?:required|minimum|basic|must[- ]haves?|requirements)\b", re.I)
+_SENT_SPLIT_RE = re.compile(r"(?<=[.;!?])\s+|\n+|\s[•·▪●]\s|\s-\s(?=[A-Z])")
+
+
+def _required_yoe(text: str, title: str = "") -> tuple:
+    """(hard_years, soft_years) required by the posting. Per YoE mention: it
+    is SOFT when 'preferred / a plus / nice to have / ideally' follows it in
+    its clause, or a Preferred/Bonus heading precedes it with no Required/
+    Minimum heading in between. Degree alternatives ("BS + 5 years or MS +
+    3 years"): when >= 2 mentions in a sentence each sit right after a degree
+    word, the MINIMUM of those counts (his MS bar). Overall = max. Reuses the
+    _YOE_RE shapes and the word->digit normalizer."""
+    blob = _norm_quotes(html.unescape(html.unescape(f"{title or ''}. {text or ''}")))
+    blob = _YOE_WORDNUM_RE.sub(lambda m: _YOE_WORDNUMS[m.group(1).lower()], blob)
+    hard, soft = 0, 0
+    for sent in _SENT_SPLIT_RE.split(blob):
+        hard_vals, soft_vals, degree_vals = [], [], []
+        prev_end = 0
+        for m in _YOE_RE.finditer(sent):
+            nums = [int(g) for g in m.groups() if g and g.isdigit()]
+            # >= 15 is company prose ("20 years of muscle memory"), never an
+            # early-career eligibility bar (review 2026-09-28: Origamics).
+            if not nums or min(nums) >= 15:
+                continue
+            # Degree-alternative window: only text since the PREVIOUS
+            # mention, so "Bachelor's and 6+ years, 2+ years in ML" can't
+            # borrow the first mention's degree and read as an alternative
+            # (review 2026-09-28: min() turned a 6-year req into 2).
+            deg_win = sent[max(prev_end, m.start() - 120):m.start()]
+            prev_end = m.end()
+            low = min(nums)
+            after = sent[m.end():m.end() + 100].split(".")[0]
+            before = sent[max(0, m.start() - 200):m.start()]
+            heads = list(_YOE_SOFT_HEAD_RE.finditer(before))
+            head = heads[-1] if heads else None
+            # "5+ years ..., PhD preferred": the 'preferred' belongs to the
+            # degree named before it, not to the years (review 2026-09-28).
+            sm = _YOE_SOFT_RE.search(after)
+            if sm and re.search(r"\b(?:ph\.?\s?d|doctorate|master'?s?|"
+                                r"bachelor'?s?|degree)\b",
+                                after[:sm.start()], re.I):
+                sm = None
+            is_soft = bool(sm) or bool(
+                head and not _YOE_HARD_HEAD_RE.search(before[head.end():]))
+            if is_soft:
+                soft_vals.append(low)
+                continue
+            if _YOE_ALT_RE.search(deg_win):
+                degree_vals.append(low)
+            else:
+                hard_vals.append(low)
+        if len(degree_vals) >= 2:
+            hard_vals.append(min(degree_vals))
+        else:
+            hard_vals += degree_vals
+        if hard_vals:
+            hard = max(hard, max(hard_vals))
+        if soft_vals:
+            soft = max(soft, max(soft_vals))
+    return hard, soft
+
+
+def _bench_signals(text: str) -> int:
+    t = html.unescape(text or "")
+    return sum(1 for rx in _BENCH_BODY_RES if rx.search(t))
+
+
+def _is_bench(title: str, text: str) -> bool:
+    t = title or ""
+    if _BENCH_TITLE_HARD_RE.search(t):
+        return True
+    comp = bool(_COMP_TITLE_RE.search(t))
+    if _BENCH_TITLE_SOFT_RE.search(t) and not comp:
+        return True
+    return (not comp) and _bench_signals(text) >= _BENCH_BODY_MIN
+
+
+# ---- 5. Programs lane (fellowships / residencies / short contracts) --------
+_PROGRAM_TITLE_RE = re.compile(
+    r"(?<!technical )(?<!distinguished )\b(fellow|fellows|fellowship|"
+    r"fellowships|residency|in[- ]residence|"
+    r"(?:ai|ml|research|machine learning|scientist)[- ](?:research[- ])?"
+    r"residents?|scholars?(?: program)?|post[- ]?(?:bac|bacc|baccalaureate|"
+    r"master'?s|graduate) (?:research )?(?:associate|fellow|program|"
+    r"appointment))\b"
+    r"|(?<!smart )\bcontract(?:or)?\b(?![- ]to[- ]hire)(?!s?\s+(?:management|"
+    r"manager|attorney|lawyer|counsel|specialist|analyst|administrator))"
+    r"|\btemp(?:orary)?\b(?!\s+to\s+perm)", re.I)
+_PROGRAM_BODY_RE = re.compile(
+    r"\b(?:1[0-6]|[4-9])\s*(?:-|–|to)\s*(?:1[0-6]|[4-9])[- ]?weeks?\b"
+    r"[^.]{0,30}\b(?:contract|fellowship|residency|engagement|term|"
+    r"appointment|program)\b"
+    r"|\b(?:1[0-6]|[4-9])[- ]weeks?\s+(?:paid\s+)?(?:contract|fellowship|"
+    r"residency|engagement|appointment)\b"
+    r"|\b(?:[2-6])[- ]month\s+(?:paid\s+)?(?:contract|fellowship|residency|"
+    r"engagement|appointment)\b", re.I)
+
+
+_PROGRAM_CORE_RE = re.compile(
+    r"\b(fellow|fellows|fellowship|residency|in[- ]residence|residents?|"
+    r"scholars?)\b", re.I)
+
+
+def _is_program(title: str, text: str = "") -> bool:
+    if _PROGRAM_TITLE_RE.search(title or ""):
+        return True
+    return bool(_PROGRAM_BODY_RE.search(html.unescape(text or "")[:6000]))
+
+
+# ---- Lanes (target_boards.json, with a built-in fallback) ------------------
+_TOP_LANES = {"ai_lab", "ai_infra", "applied_ai", "devtools_eval"}
+_TOP_LANE_MULT = float(os.environ.get("JOB_SWARM_TOP_LANE_MULT", "1.10"))
+_OFF_TARGET_MULT = float(os.environ.get("JOB_SWARM_OFF_TARGET_MULT", "0.60"))
+_OFF_TARGET_TITLE_RE = re.compile(
+    r"\b(design engineer|product designer|designer|front[- ]?end|ui engineer|"
+    r"ux|content|copywriter|legal|counsel|attorney|paralegal|accountant|"
+    r"accounting|payroll|executive assistant|office manager|facilities|"
+    r"mechanical engineer|electrical engineer|hardware engineer|data center|"
+    r"it (?:support|systems)|help ?desk|warehouse|trader|trading analyst|"
+    r"quantitative researcher|quant researcher|coordinator|administrator|"
+    r"librarian|network engineer|support engineer|procurement|actuarial|"
+    r"martech|recruiting|operations associate|marketing engineer|"
+    r"gtm engineer|growth engineer)\b", re.I)
+# Fallbacks used only when target_boards.json is absent.
+_FALLBACK_QUANT_ML = {"janestreet", "wehrtyou", "hudsonrivertrading", "hrt",
+                      "twosigma", "citadelsecurities", "deshaw", "voleon"}
+_FALLBACK_TRADING_RE = re.compile(
+    r"^(?:3redpartners|akunacapital|b2c2|belvederetrading|castletontower|"
+    r"castleton\w*|drw\w*|flowtraders|genevatrading|gsrmarkets|imc\w*|"
+    r"jumptrading\w*|keyrock|oldmissioncapital|optiver\w*|pdtpartners|"
+    r"point72|quadraturecapital|quberesearch\w*|radixuniversity|radixtrading|"
+    r"schonfeld|squarepointcapital|towerresearchcapital|transmarketgroup|"
+    r"valkyrietrading|virtu\w*|xtxmarkets\w*|susquehanna\w*|sig|"
+    r"citadel(?!securities)\w*|millennium\w*)$")
+_FALLBACK_PHARMA_RE = re.compile(
+    r"^(?:abbvie|amgen|astrazeneca|bristolmyerssquibb|bms|gilead|msd|merck|"
+    r"novartis|pfizer|regeneron|sanofi|gsk|glaxosmithkline|lilly|elililly|"
+    r"johnsonandjohnson|jnj|janssen|roche|genentech|takeda|bayer|biogen|"
+    r"vertexpharmaceuticals|modernatx|moderna|alnylampharmaceuticals|"
+    r"novonordisk)$")
+_FALLBACK_LANES = {
+    "bio_ml": {"achira", "chaidiscovery", "czbiohub", "profluent", "iambic",
+               "latentlabs", "xairatherapeutics", "insitro", "isomorphiclabs",
+               "generatebiomedicines", "recursionpharmaceuticals",
+               "manifoldbio", "lilasciences", "absci", "inceptive"},
+    "quantum": {"atomcomputing", "ionq", "psiquantum", "quera", "riverlane",
+                "qctrl", "rigetti", "sandboxaq", "quantinuum", "infleqtion"},
+}
+_QUANT_ML_TITLE_RE = re.compile(
+    r"\b(machine learning|ml|ai|deep learning|gpu|inference|hpc|llms?|"
+    r"research engineer|ml infrastructure|training infrastructure)\b", re.I)
+_QUANTUM_TITLE_RE = re.compile(
+    r"\b(software|qec|error[- ]correct\w*|decod\w*|compiler|algorithms?|"
+    r"machine learning|ml|ai|data|simulation|gpu|hpc|computational|"
+    r"research engineer|calibration software|control software)\b", re.I)
+# Only Liam's binding drops + wrong-company boards: "smartrecruiters board
+# off-lane" must NOT read as a recruiter drop (Harvard CPL, an 'apply').
+_DROP_REASON_RE = re.compile(
+    r"trading desk|big-pharma|biopharma|wet-lab|\bgig\b|slug collision|"
+    r"\brecruiting platform|recruitment agency|staffing agency|"
+    r"ghost-job", re.I)
+_TARGET_BOARDS_CACHE: dict = {}
+
+
+def _target_boards_path() -> str:
+    return os.environ.get("JOB_SWARM_TARGET_BOARDS") or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "target_boards.json")
+
+
+def _load_target_boards(path: str = None) -> dict:
+    """{'lane': {org_key: lane}, 'drop': {org_key: reason}, 'programs': [...],
+    'present': bool}. Missing / unreadable file -> built-in fallbacks
+    (present=False). Cached per path+mtime."""
+    path = path or _target_boards_path()
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        mtime = None
+    key = (path, mtime)
+    if key in _TARGET_BOARDS_CACHE:
+        return _TARGET_BOARDS_CACHE[key]
+    out = {"lane": {}, "drop": {}, "programs": [], "present": False}
+    if mtime is not None:
+        try:
+            with open(path) as f:
+                tb = json.load(f)
+            for b in tb.get("boards") or []:
+                if b.get("org_key") and b.get("lane"):
+                    out["lane"][b["org_key"]] = b["lane"]
+            for d in tb.get("drop") or []:
+                if d.get("org_key") and _DROP_REASON_RE.search(d.get("reason") or ""):
+                    # a board kept elsewhere under the same org_key wins
+                    if d["org_key"] not in out["lane"]:
+                        out["drop"][d["org_key"]] = d.get("reason") or "dropped"
+            out["programs"] = [p for p in (tb.get("programs") or [])
+                               if isinstance(p, dict)]
+            out["present"] = True
+        except (OSError, ValueError) as e:
+            print(f"WARN [Boards] {path} unreadable ({e}) - fallback lanes")
+    if not out["present"]:
+        for lane, keys in _FALLBACK_LANES.items():
+            for k in keys:
+                out["lane"][k] = lane
+        for k in _FALLBACK_QUANT_ML:
+            out["lane"][k] = "quant_ml"
+    _TARGET_BOARDS_CACHE.clear()
+    _TARGET_BOARDS_CACHE[key] = out
+    return out
+
+
+def _lane_exclusion(org_key: str, title: str, text: str, boards: dict):
+    """Liam's lane decisions. -> (reason or None, lane or None)."""
+    ok = org_key or ""
+    lane = boards["lane"].get(ok)
+    if ok in boards["drop"]:
+        return "lane:dropped-board", lane
+    # Binding drops apply whether or not the board file lists the org
+    # (AbbVie is big pharma but its drop entry is a smartrecruiters board).
+    if _FALLBACK_TRADING_RE.match(ok) and ok not in _FALLBACK_QUANT_ML \
+            and lane != "quant_ml":
+        return "lane:trading-desk", lane
+    if _FALLBACK_PHARMA_RE.match(ok) and lane not in ("bio_ml",):
+        return "lane:big-pharma", lane
+    t = title or ""
+    if lane == "quant_ml" and not _QUANT_ML_TITLE_RE.search(t):
+        return "lane:quant-non-ml", lane
+    if lane == "quantum" and not _QUANTUM_TITLE_RE.search(t):
+        return "lane:quantum-non-software", lane
+    if lane == "bio_ml" and not _COMP_TITLE_RE.search(t) \
+            and _bench_signals(text) > 0:
+        return "lane:bio-non-computational", lane
+    return None, lane
+
+
+def _posting_gate(p: dict, text: str, boards: dict = None) -> dict:
+    """The deterministic gate chain for ONE posting (pure; unit-tested).
+    -> {'keep': bool, 'reason': str|None, 'program': bool, 'tags': [...],
+        'lane': str|None, 'geo': how}. Order matters only for the reported
+    reason: geography first (the widest net), then role-type walls."""
+    boards = boards if boards is not None else _load_target_boards()
+    ex = p.get("extra") or {}
+    title = p.get("title") or ""
+    res = {"keep": False, "reason": None, "program": False, "tags": [],
+           "lane": None, "geo": None}
+    is_us, how = _us_location(ex.get("location"), title, text)
+    # USAJOBS announcements are US federal jobs: "Multiple Locations" /
+    # "Anywhere in the U.S." is US, not unknown (review 2026-09-28: TTS AI
+    # Software Engineer, NSA, USDA data scientists were dropped). A named
+    # overseas duty station ("Ramstein AB, Germany") still reads non-US.
+    if not is_us and how == "unknown" and p.get("source") == "usajobs":
+        is_us, how = True, "usajobs"
+    res["geo"] = how
+    if not is_us:
+        res["reason"] = f"geo:{how}"
+        return res
+    if _EXCL_RECRUITER_RE.search(title):
+        res["reason"] = "recruiter"
+        return res
+    if _EXCL_SALES_RE.search(title) or (
+            _EXCL_MARKETING_RE.search(title) and not _ENG_NOUN_RE.search(title)):
+        res["reason"] = "sales"
+        return res
+    if _EXCL_SENIOR_RE.search(title):
+        res["reason"] = "seniority-title"
+        return res
+    if _BODY_SENIOR_RE.search(_norm_quotes(text or "")[:6000]):
+        res["reason"] = "seniority-body"
+        return res
+    if _is_bench(title, text):
+        res["reason"] = "bench"
+        return res
+    lane_reason, lane = _lane_exclusion(p.get("org_key"), title, text, boards)
+    res["lane"] = lane
+    if lane_reason:
+        res["reason"] = lane_reason
+        return res
+    # Programs are routed (weekly digest) before the intern / YoE walls:
+    # a fellowship that says "research intern" is still a program listing -
+    # but a "Contract Student Worker" is a student job, not a program.
+    if _EXCL_INTERN_RE.search(title) and not _PROGRAM_CORE_RE.search(title):
+        res["reason"] = "intern"
+        return res
+    if _is_program(title, text):
+        res["program"] = True
+        res["reason"] = "program"
+        return res
+    if _EXCL_INTERN_RE.search(title):
+        res["reason"] = "intern"
+        return res
+    hard, soft = _required_yoe(text, title)
+    # An explicitly entry-level / new-grad TITLE outranks a years line in
+    # the body (federal "Entry to Expert Level" ladders list the expert
+    # rung's 8 years; review 2026-09-28): tag STRETCH, don't exclude.
+    if hard >= _YOE_EXCLUDE_MIN and (
+            _EARLY_RE.search(title) or re.search(r"\bentry\b", title, re.I)):
+        res["tags"].append(f"STRETCH({hard}+ yrs, entry-level title)")
+        res["keep"] = True
+        return res
+    if hard >= _YOE_EXCLUDE_MIN:
+        res["reason"] = f"yoe>={_YOE_EXCLUDE_MIN} ({hard}+ required)"
+        return res
+    if hard >= _YOE_STRETCH_MIN:
+        res["tags"].append(f"STRETCH({hard}+ yrs)")
+    elif soft >= _YOE_EXCLUDE_MIN:
+        res["tags"].append(f"STRETCH({soft}+ yrs preferred)")
+    res["keep"] = True
+    return res
+
+
+# ---- 3. Liveness: seen in the latest successful fetch of its board ---------
+# 10-day window -> latest-fetch rule (audit: Clera "Junior AI Engineer" was
+# gone after 09-22 and still surfaced 5 more nights). A posting is live when
+# its last_seen_at is within _LIVE_SLACK_H of its board's newest last_seen
+# (= that board's latest successful fetch) AND that fetch is within
+# _LIVE_BOARD_MAX_H of now - so one failed fetch falls back to the previous
+# night's fetch, two failed nights drop the board. ats_jobs boards are
+# grouped per org; feed sources (remoteok / usajobs / hn_hiring) per source.
+_LIVE_BOARD_MAX_H = int(os.environ.get("JOB_SWARM_LIVE_BOARD_MAX_H", "36"))
+_LIVE_SLACK_H = int(os.environ.get("JOB_SWARM_LIVE_SLACK_H", "6"))
+_LIVE_SQL = """
+WITH lat AS (
+  SELECT source,
+         CASE WHEN source = 'ats_jobs' THEN org_key ELSE '' END AS grp,
+         MAX(COALESCE(last_seen_at, added_at)) AS latest
+  FROM docs
+  WHERE source IN ({qm})
+    AND COALESCE(last_seen_at, added_at) >= datetime('now', '-{board_max} hours')
+  GROUP BY 1, 2)
+SELECT d.doc_id
+FROM docs d JOIN lat
+  ON lat.source = d.source
+ AND lat.grp = CASE WHEN d.source = 'ats_jobs' THEN d.org_key ELSE '' END
+WHERE d.source IN ({qm})
+  AND COALESCE(d.last_seen_at, d.added_at) >= datetime(lat.latest, '-{slack} hours')
+"""
+
+
+def _live_doc_ids(conn, sources: tuple) -> set:
+    q = _LIVE_SQL.format(qm=",".join("?" for _ in sources),
+                         board_max=_LIVE_BOARD_MAX_H, slack=_LIVE_SLACK_H)
+    return {r[0] for r in conn.execute(q, (*sources, *sources))}
+
+
+def _live_postings(conn, sources: tuple) -> tuple:
+    """Pool = embedded postings seen in their board's latest fetch.
+    -> (postings, n_stale_dropped)."""
+    days = max(2, int(_LIVE_BOARD_MAX_H / 24) + 1)
+    pool = swarm_db.recent_docs_by_source(conn, sources, days=days)
+    live = _live_doc_ids(conn, sources)
+    kept = [p for p in pool if p.get("doc_id") in live]
+    return kept, len(pool) - len(kept)
+
+
+# ---- 4. Ghost hygiene: per-org ghost score from docs history ---------------
+# One query per night over all ats_jobs docs: per org, the share of postings
+# that stayed open > 60 days (provider publish date -> last seen), how many
+# closed (not seen within a day of the board's latest fetch) and after how
+# long, and the repost-mill share. GHOST-RISK = >= _GHOST_MIN_N postings and
+# long-open share > _GHOST_LONG_SHARE, UNLESS the org demonstrably turns
+# roles over (>= 30% of its observed postings have closed: a board that
+# closes reqs is hiring, not farming résumés) - OR a repost-mill share >=
+# 25%. Live data 2026-09-28: the literal long-share rule alone flags 92/158
+# orgs incl. OpenAI / Anthropic / CoreWeave; the churn guard is what keeps
+# the tag meaningful. (Median time-to-close is computed and shown, but not
+# gated on: the July history start and the 40-per-board cap evictions both
+# inflate it for big boards.)
+_GHOST_MIN_N = int(os.environ.get("JOB_SWARM_GHOST_MIN_N", "8"))
+_GHOST_LONG_DAYS = int(os.environ.get("JOB_SWARM_GHOST_LONG_DAYS", "60"))
+_GHOST_LONG_SHARE = float(os.environ.get("JOB_SWARM_GHOST_LONG_SHARE", "0.5"))
+_GHOST_RISK_MULT = float(os.environ.get("JOB_SWARM_GHOST_RISK_MULT", "1.0"))
+_GHOST_CHURN_SHARE = float(os.environ.get("JOB_SWARM_GHOST_CHURN_SHARE", "0.30"))
+_GHOST_MILL_SHARE = float(os.environ.get("JOB_SWARM_GHOST_MILL_SHARE", "0.25"))
+_LONG_OPEN_EXCLUDE_DAYS = float(os.environ.get("JOB_SWARM_LONG_OPEN_DAYS", "90"))
+# Closures are only real from the day last_seen started refreshing for every
+# posting on a polled board (2026-09-28 deploy); before that a "closure" was
+# mostly a 40-per-board cap eviction. Count closures from then on, and keep
+# the tag silent until the window is long enough to judge churn.
+_GHOST_SINCE = os.environ.get("JOB_SWARM_GHOST_SINCE", "2026-09-28")
+_GHOST_MIN_WINDOW_DAYS = int(os.environ.get("JOB_SWARM_GHOST_MIN_WINDOW_DAYS", "21"))
+_GHOST_ORG_SQL = """
+WITH g AS (
+  SELECT org_key, MAX(COALESCE(last_seen_at, added_at)) AS latest
+  FROM docs WHERE source = 'ats_jobs' GROUP BY org_key)
+SELECT d.org_key AS org_key,
+  COUNT(*) AS n,
+  SUM(CASE WHEN julianday(COALESCE(d.last_seen_at, d.added_at))
+              - julianday(COALESCE(d.date, d.added_at)) > {long_days}
+           THEN 1 ELSE 0 END) AS n_long,
+  SUM(CASE WHEN COALESCE(d.last_seen_at, d.added_at) < datetime(g.latest, '-1 day')
+                AND COALESCE(d.last_seen_at, d.added_at) >= '{since}'
+           THEN 1 ELSE 0 END) AS n_closed,
+  GROUP_CONCAT(CASE WHEN COALESCE(d.last_seen_at, d.added_at) < datetime(g.latest, '-1 day')
+                AND COALESCE(d.last_seen_at, d.added_at) >= '{since}'
+           THEN round(julianday(COALESCE(d.last_seen_at, d.added_at))
+                      - julianday(COALESCE(d.date, d.added_at)), 1) END) AS closed_days,
+  SUM(CASE WHEN json_valid(d.extra) AND json_extract(d.extra, '$.repost_mill')
+           THEN 1 ELSE 0 END) AS n_mill
+FROM docs d JOIN g ON g.org_key = d.org_key
+WHERE d.source = 'ats_jobs'
+GROUP BY d.org_key
+"""
+
+
+def _ghost_window_mature(now: datetime = None) -> bool:
+    now = now or datetime.now()
+    try:
+        since = datetime.strptime(_GHOST_SINCE, "%Y-%m-%d")
+    except ValueError:
+        return True
+    return (now - since).days >= _GHOST_MIN_WINDOW_DAYS
+
+
+def _ghost_stats_from_rows(rows, now: datetime = None) -> dict:
+    """rows: dict-likes with org_key, n, n_long, n_closed, closed_days,
+    n_mill -> {org_key: stats}. Split out of the SQL for unit tests.
+    risk stays False until the closure window is mature."""
+    mature = _ghost_window_mature(now)
+    out = {}
+    for r in rows:
+        n = int(r["n"] or 0)
+        if not n:
+            continue
+        closed = []
+        for x in str(r["closed_days"] or "").split(","):
+            try:
+                closed.append(max(0.0, float(x)))
+            except ValueError:
+                pass
+        closed.sort()
+        med = (closed[len(closed) // 2] if len(closed) % 2 else
+               (closed[len(closed) // 2 - 1] + closed[len(closed) // 2]) / 2
+               ) if closed else None
+        long_share = int(r["n_long"] or 0) / n
+        closed_share = int(r["n_closed"] or 0) / n
+        mill_share = int(r["n_mill"] or 0) / n
+        churn_ok = closed_share >= _GHOST_CHURN_SHARE
+        risk = mature and n >= _GHOST_MIN_N and (
+            (long_share > _GHOST_LONG_SHARE and not churn_ok)
+            or mill_share >= _GHOST_MILL_SHARE)
+        out[r["org_key"]] = {
+            "n": n, "long_share": round(long_share, 3),
+            "closed_share": round(closed_share, 3),
+            "median_closed_days": med, "mill_share": round(mill_share, 3),
+            "risk": bool(risk)}
+    return out
+
+
+def _org_ghost_stats(conn) -> dict:
+    try:
+        rows = conn.execute(_GHOST_ORG_SQL.format(long_days=_GHOST_LONG_DAYS,
+                                                  since=_GHOST_SINCE))
+        return _ghost_stats_from_rows(rows)
+    except Exception as e:      # noqa: BLE001 - ghost score is advisory
+        print(f"WARN [Ghost] org ghost stats skipped: {e}")
+        return {}
+
+
+def _publish_age_days(p: dict, now: datetime = None):
+    """Days since the PROVIDER's publish date (docs.date), or None when the
+    board gave none (added_at is our crawl clock, not the employer's)."""
+    d = (p.get("date") or "").strip()
+    if not d:
+        return None
+    try:
+        dt = datetime.fromisoformat(d.replace("Z", "+00:00")[:19])
+    except ValueError:
+        try:
+            dt = datetime.strptime(d[:10], "%Y-%m-%d")
+        except ValueError:
+            return None
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    return max(0.0, (now - dt.replace(tzinfo=None)).total_seconds() / 86400.0)
+
+
+# ---- the pool gate used by compile_review AND application_forge -------------
+def _gate_pool(postings: list, texts: dict, ghost: dict = None,
+               boards: dict = None, now: datetime = None) -> tuple:
+    """Apply _posting_gate + ghost hygiene to the (already liveness-
+    filtered) pool. Mutates kept postings' extra (tags, lane, ghost_risk).
+    -> (kept, programs, long_open, stats{reason: count})."""
+    boards = boards if boards is not None else _load_target_boards()
+    ghost = ghost or {}
+    kept, programs, long_open, stats = [], [], [], {}
+    for p in postings:
+        text = texts.get(p.get("doc_id"), "") or ""
+        g = _posting_gate(p, text, boards)
+        ex = p.setdefault("extra", {})
+        if g["lane"]:
+            ex["lane"] = g["lane"]
+        if g["program"]:
+            programs.append(p)
+            stats["program (weekly digest)"] = stats.get("program (weekly digest)", 0) + 1
+            continue
+        if not g["keep"]:
+            key = g["reason"].split(" (")[0]
+            stats[key] = stats.get(key, 0) + 1
+            continue
+        if g["tags"]:
+            ex["stretch"] = g["tags"][0]
+        # USAJOBS carries its own close date: past it, the announcement is
+        # closed even if the feed still served it (review 2026-09-28).
+        cd = str(ex.get("close_date") or "")[:10]
+        if cd and cd < (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d"):
+            stats["closed (close_date passed)"] = \
+                stats.get("closed (close_date passed)", 0) + 1
+            continue
+        age = _publish_age_days(p, now)
+        if age is not None and age > _LONG_OPEN_EXCLUDE_DAYS:
+            p["publish_age"] = round(age, 1)
+            long_open.append(p)
+            stats[f"open>{int(_LONG_OPEN_EXCLUDE_DAYS)}d"] = \
+                stats.get(f"open>{int(_LONG_OPEN_EXCLUDE_DAYS)}d", 0) + 1
+            continue
+        gs = ghost.get(p.get("org_key"))
+        if gs and gs.get("risk"):
+            ex["ghost_risk"] = gs
+        kept.append(p)
+    stats["kept"] = len(kept)
+    return kept, programs, long_open, stats
+
+
+def _funnel_line(label: str, n_in: int, stats: dict, n_stale: int = 0) -> str:
+    parts = [f"{k} {v}" for k, v in sorted(stats.items(), key=lambda kv: -kv[1])
+             if k != "kept"]
+    return (f"[Gate] {label}: {n_in + n_stale} in pool, {n_stale} not in latest "
+            f"board fetch, {stats.get('kept', 0)} kept; dropped: "
+            + (", ".join(parts) or "none"))
+
+
+_SKIP_TAG_RE = re.compile(r"(?<![\w-])(?:GHOST|EVERGREEN)(?![\w-])")
+
+
+# ---- 5b. PROGRAMS_WEEKLY.md -------------------------------------------------
+def _programs_weekly_due(path: str, now: datetime = None) -> bool:
+    now = now or datetime.now()
+    if now.weekday() == 0:
+        return True
+    try:
+        return (now.timestamp() - os.path.getmtime(path)) > 7 * 86400
+    except OSError:
+        return True
+
+
+def _write_programs_weekly(reports_dir: str, live_programs: list,
+                           long_open: list, boards: dict,
+                           name_by_org: dict = None, now: datetime = None,
+                           force: bool = False) -> str:
+    """Weekly curated digest: live program postings the swarm saw this week
+    (US, not senior/bench) + the curated programs[] from target_boards.json
+    + a short list of long-open (> 45d) top-lane roles that are still live.
+    Written on Mondays or when the file is > 7 days old. -> path or ''."""
+    path = os.path.join(reports_dir, "PROGRAMS_WEEKLY.md")
+    now = now or datetime.now()
+    if not force and not _programs_weekly_due(path, now):
+        return ""
+    name_by_org = name_by_org or {}
+    lines = [f"# Programs digest - week of {now.strftime('%Y-%m-%d')}", "",
+             "Fellowships, residencies and short-term contracts never take a "
+             "daily slot (Liam, 2026-09-28). They are collected here once a "
+             "week: first the live postings the swarm saw on company boards "
+             "(US / US-remote, not senior, not bench), then the curated "
+             "program list. Check each program's cohort dates before "
+             "spending an evening on it.", ""]
+    seen_urls = set()
+    lines += ["## Live program postings (seen in the latest board fetch)", ""]
+    if live_programs:
+        for p in sorted(live_programs,
+                        key=lambda q: (q.get("org_key") or "", q.get("title") or "")):
+            ex = p.get("extra") or {}
+            seen_urls.add(p.get("url"))
+            org = name_by_org.get(p.get("org_key")) or p.get("org_key")
+            lines.append(f"- **{org}** - [{(p.get('title') or '').strip()}]"
+                         f"({p.get('url')}) - {ex.get('location') or '-'}"
+                         f" · posted {p.get('date') or '?'}")
+    else:
+        lines.append("_None live on the polled boards this week._")
+    lines += ["", "## Curated programs (target_boards.json)", ""]
+    progs = boards.get("programs") or []
+    if progs:
+        for pr in progs:
+            if pr.get("url") in seen_urls:
+                continue
+            lines.append(f"- **{pr.get('org', '?')}** - [{pr.get('name', '?')}]"
+                         f"({pr.get('url', '')}) · {pr.get('cadence', '?')}"
+                         + (f" - {pr['notes']}" if pr.get("notes") else ""))
+    else:
+        lines.append("_target_boards.json not deployed yet - no curated list._")
+    if long_open:
+        top = [p for p in long_open
+               if _PRIORITY_LANE_RE.search(p.get("title") or "")
+               or (p.get("extra") or {}).get("lane") in _TOP_LANES]
+        top.sort(key=lambda p: p.get("publish_age") or 0)
+        if top:
+            lines += ["", "## Long-open but still live (top lanes, > "
+                      f"{int(_LONG_OPEN_EXCLUDE_DAYS)} days since posting)", "",
+                      "Kept out of the daily lane as ghost-job risk. Worth a "
+                      "look only if you can confirm the team is still "
+                      "hiring (a recent LinkedIn post, a referral, a "
+                      "re-dated posting).", ""]
+            for p in top[:15]:
+                org = name_by_org.get(p.get("org_key")) or p.get("org_key")
+                lines.append(f"- **{org}** - [{(p.get('title') or '').strip()}]"
+                             f"({p.get('url')}) · {int(p.get('publish_age') or 0)}d")
+    os.makedirs(reports_dir, exist_ok=True)
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    return path
+
+
+# ---- 6. Re-rank inputs: persona + requirements excerpt + coherent score ----
+_REQ_HEAD_RE = re.compile(
+    r"\b(minimum qualifications|basic qualifications|required qualifications|"
+    r"qualifications|requirements|what you'?ll need|what we'?re looking for|"
+    r"what you bring|you have|you might be a fit|about you|who you are|"
+    r"must[- ]haves?|you should have|you may be a good fit)\b\s*:?", re.I)
+
+
+def _requirements_excerpt(text: str, title: str = "", n: int = 600) -> str:
+    """~n chars of the posting's requirements section (the eligibility
+    lines: years, degree, internship/fellowship, location) instead of the
+    first 220 chars of company boilerplate the re-rank used to see."""
+    t = html.unescape(html.unescape(text or ""))
+    t = " ".join(re.sub(r"<[^>]+>", " ", t).split())
+    if not t:
+        return ""
+    m = None
+    for cand in _REQ_HEAD_RE.finditer(t):
+        # skip a heading-word hit inside the first ~5% (usually the blurb)
+        if cand.start() >= min(200, len(t) // 20):
+            m = cand
+            break
+    if m is None:
+        y = _YOE_RE.search(t) or re.search(
+            r"\b(bachelor|master|ph\.?\s?d|degree)\b", t, re.I)
+        start = max(0, y.start() - 150) if y else 0
+    else:
+        start = m.start()
+    seg = t[start:start + n]
+    return (seg[: n - 1] + "…") if len(t) - start > n else seg
+
+
+_RESUME_TEX_CANDIDATES = (
+    lambda: os.environ.get("JOB_SWARM_RESUME_TEX"),
+    lambda: os.path.join(getattr(profile_engine, "PROFILE_DIR", ""), "resume.tex"),
+    lambda: os.path.join(os.path.dirname(getattr(profile_engine, "PROFILE_DIR", "")
+                                         or "."), "resume", "generated",
+                         "master", "resume.tex"),
+)
+
+
+def _tex_plain(s: str) -> str:
+    s = re.sub(r"\\(?:textbf|textit|emph|bfseries|itshape)\s*", "", s)
+    s = re.sub(r"\\([%&$#_])", r"\1", s)
+    s = re.sub(r"\\[a-zA-Z]+\*?", " ", s)
+    s = s.replace("{", " ").replace("}", " ").replace("~", " ")
+    s = s.replace("--", "-")
+    return " ".join(s.split())
+
+
+def _persona_from_tex(path: str) -> str:
+    with open(path) as f:
+        tex = f.read()
+    m = re.search(r"\\section\{Summary\}(.*?)\\section", tex, re.S)
+    if not m:
+        return ""
+    summary = _tex_plain(m.group(1))
+    skills = re.findall(r"\\skills\{([^}]*)\}\{([^}]*)\}", tex)
+    projects = re.findall(r"\\entry\{([^}]*)\}", tex)
+    parts = [summary]
+    if skills:
+        parts.append("Skills - " + "; ".join(
+            f"{_tex_plain(a)}: {_tex_plain(b)}" for a, b in skills))
+    if projects:
+        parts.append("Projects/experience - " + "; ".join(
+            _tex_plain(x) for x in projects[:6]))
+    return " ".join(parts)[:1600]
+
+
+def _candidate_persona(profile: dict = None) -> str:
+    """Persona for the posting re-rank: the current resume.tex Summary /
+    Skills / entries when a copy is reachable, else CANDIDATE_PERSONA; the
+    lane rules are always appended."""
+    base = ""
+    for get in _RESUME_TEX_CANDIDATES:
+        try:
+            path = get()
+        except Exception:       # noqa: BLE001
+            path = None
+        if path and os.path.exists(path):
+            try:
+                base = _persona_from_tex(path)
+            except OSError:
+                base = ""
+            if base:
+                base = "From the current resume: " + base
+                break
+    if not base:
+        base = CANDIDATE_PERSONA
+    return f"{base}\n{_PERSONA_LANES}"
+
+
+_RERANK_WEIGHT = float(os.environ.get("JOB_SWARM_RERANK_WEIGHT", "0.15"))
+
+
+def _blend_rerank(reranked: list, weight: float = None) -> None:
+    """Fold the LLM's listwise order into the score instead of letting it
+    override it (audit: re-rank order ran AGAINST the score on 7/8 nights
+    and the displayed Score column no longer explained the order). Position
+    i of n earns a factor 1 + w*(1 - 2i/(n-1)) (x1.15 for the model's #1,
+    x0.85 for its last), so the model can break near-ties but can't lift a
+    0.64 fellowship over a 1.07 FDE. The pre-rerank score is kept in
+    score_pre_rerank; the caller re-sorts by the blended score, so the
+    displayed Score is monotone in the displayed order."""
+    w = _RERANK_WEIGHT if weight is None else weight
+    n = len(reranked)
+    for i, p in enumerate(reranked):
+        p["score_pre_rerank"] = p["score"]
+        p["rerank_pos"] = i + 1
+        bonus = (1.0 - 2.0 * i / (n - 1)) if n > 1 else 0.0
+        p["score"] = p["score"] * (1.0 + w * bonus)
+
+
+# 2026-09-30 reranker bake-off (loop/harness rr_fusion.py): the x(1 +/- 0.15)
+# multiplicative blend returned only ~12% of the LLM's gain, because head scores
+# span ~30x (1.33 .. 0.04 in a typical top 24), so +/-15% almost never crosses
+# two items. Gate-kept lists (12 lists x 24, hand grades, Qwen3.8-27B): input
+# NDCG@12 0.813 -> blend 0.826 -> rank fusion a=0.7 0.893 -> pure LLM order
+# 0.916. Fusion keeps the deterministic order as an anchor (the fellowship-over-
+# FDE failure the blend guarded against is now removed upstream by the gate:
+# programs go to the weekly digest, non-US/senior are hard-filtered).
+_RERANK_MODE = os.environ.get("JOB_SWARM_RERANK_MODE", "fuse")      # fuse | blend
+_RERANK_FUSE_A = float(os.environ.get("JOB_SWARM_RERANK_FUSE_A", "0.7"))
+
+
+def _fuse_rerank(head: list, reranked: list, a: float = None) -> list:
+    """Rank fusion of the deterministic head order and the LLM order:
+    key = a*llm_pos + (1-a)*input_pos (ties -> LLM). The head's own score
+    values are then re-dealt in fused order, so the displayed Score stays
+    monotone in the displayed order and nothing crosses the head/tail
+    boundary (the head's minimum score is unchanged). Returns the fused head."""
+    a = _RERANK_FUSE_A if a is None else a
+    ip = {id(p): i for i, p in enumerate(head)}
+    lp = {id(p): i for i, p in enumerate(reranked)}
+    fused = sorted(head, key=lambda p: (a * lp[id(p)] + (1 - a) * ip[id(p)], lp[id(p)]))
+    dealt = sorted((p["score"] for p in head), reverse=True)
+    for i, (p, sc) in enumerate(zip(fused, dealt)):
+        p["score_pre_rerank"] = p["score"]
+        p["rerank_pos"] = lp[id(p)] + 1
+        p["fused_pos"] = i + 1
+        p["score"] = sc
+    return fused
 
 
 def _extract_json(text: str, opener: str = "{", closer: str = "}"):
@@ -436,11 +2006,17 @@ def _absorb_decisions(conn) -> None:
                 continue
             act = d.get("action")
             if act and d.get("ts"):
+                # item_id falls back to org_key then '' - SQLite treats NULLs
+                # as DISTINCT in UNIQUE constraints, so warm 'sent' lines
+                # (which carry no card id) re-inserted on EVERY nightly
+                # re-apply and the funnel tally compounded (+2/night from
+                # 2026-08-25 until caught 2026-08-28).
                 n_events += conn.execute(
                     "INSERT OR IGNORE INTO funnel_events (ts, item_id, action,"
                     " kind, lane, org_key, url, freshness_days, artifact_depth)"
                     " VALUES (?,?,?,?,?,?,?,?,?)",
-                    (d["ts"], d.get("id"), act, d.get("kind"), d.get("lane"),
+                    (d["ts"], d.get("id") or d.get("org_key") or "", act,
+                     d.get("kind"), d.get("lane"),
                      d.get("org_key"), d.get("url"), d.get("freshness_days"),
                      d.get("artifact_depth"))).rowcount
             if act == "never" and d.get("org_key"):
@@ -463,6 +2039,18 @@ def _absorb_decisions(conn) -> None:
                     liked[key] = {"ts": d["ts"], "url": d.get("url"),
                                   "org_key": d.get("org_key"),
                                   "note": (d.get("note") or "").strip()}
+            elif (act == "sent" and d.get("lane") == "warm"
+                    and d.get("org_key")):
+                # A warm-lane send IS first contact (2026-08-25 audit: it was
+                # only logged to funnel_events, so the org never entered the
+                # 'contacted' status machine and followups_due never fired -
+                # tamarindbio sat shortlisted with a silent thread). Forward-
+                # only: never downgrade, never clobber an earlier timestamp.
+                conn.execute(
+                    "UPDATE orgs SET status = 'contacted', contacted_at = "
+                    "COALESCE(contacted_at, ?) WHERE org_key = ? "
+                    "AND status NOT IN ('rejected')",
+                    (d["ts"], d["org_key"]))
     if found_contacts:
         manual = json.loads(swarm_db.get_meta(conn, "manual_contacts", "{}"))
         merged = {**manual, **{k: {**manual.get(k, {}), **v}
@@ -579,16 +2167,47 @@ def _posting_excerpt(text: str, title: str, n: int = 320) -> str:
     return (t[: n - 1] + "…") if len(t) > n else t
 
 
-def _facet_matches(emb, facets, names, k: int = 2) -> str:
-    """Top-k expertise_matrix items by cosine vs a posting embedding -
-    the 'why you fit' line the cards were missing (2026-07-06 review)."""
+def _facet_background(embs, facets):
+    """Mean facet-similarity across a set of posting embeddings. A facet that
+    is close to EVERY posting (the infra nouns - SLURM/Docker/HPC - that the
+    2026-07-12 audit found winning every card) has a high background; one that
+    is close only to a few has a low one. Subtracting this makes _facet_matches
+    surface what is DISTINCTIVE about each posting instead of the candidate's
+    highest-magnitude generic facets. Returns a per-facet vector, or None."""
+    if facets is None or not embs:
+        return None
+    F = facets / (np.linalg.norm(facets, axis=1, keepdims=True) + 1e-9)
+    V = np.asarray(embs, dtype=np.float32)
+    V = V / (np.linalg.norm(V, axis=1, keepdims=True) + 1e-9)
+    return (F @ V.T).mean(axis=1)   # shape (n_facets,)
+
+
+def _facet_matches(emb, facets, names, k: int = 2, bg=None) -> str:
+    """Top-k profile facets a posting matches - the 'why you fit' card line
+    (2026-07-06 review). With bg (see _facet_background) the ranking is by
+    DISTINCTIVE similarity (sim - background), so a bio posting surfaces ESM-2
+    rather than the SLURM/HPC facet that matched everything (2026-07-12 audit).
+    Internal 'project: NN_...' filename facets are skipped - they aren't a
+    readable why-you-match line. Labels are never truncated mid-word."""
     if emb is None or facets is None or not names:
         return ""
     v = np.asarray(emb, dtype=np.float32)
     v = v / (np.linalg.norm(v) or 1.0)
     F = facets / (np.linalg.norm(facets, axis=1, keepdims=True) + 1e-9)
-    idx = np.argsort(F @ v)[::-1][:k]
-    return "; ".join(str(names[i])[:70] for i in idx if i < len(names))
+    sim = F @ v
+    if bg is not None and len(bg) == len(sim):
+        sim = sim - bg
+    picks = []
+    for i in np.argsort(sim)[::-1]:
+        if i >= len(names):
+            continue
+        label = str(names[i])
+        if label.lower().startswith("project:"):
+            continue
+        picks.append(_wclip(label, 90))
+        if len(picks) >= k:
+            break
+    return "; ".join(picks)
 
 
 _CJK_RE = re.compile(
@@ -779,109 +2398,15 @@ async def llm_audit(state: JobSwarmState):
 
 
 # =====================================================================
-# NODE 4 - STRATEGY SYNTHESIS (founder-directed technical memos, DRAFTS)
+# NODE 4 - STRATEGY SYNTHESIS (contact + dossier handoff, no drafting)
 # =====================================================================
 
-_MEMO_SYSTEM_PROMPT = (
-    "You draft peer-to-peer technical memos from one computational researcher to a technical "
-    "founder / PI. The memo follows a rigid four-part rhetorical structure - ONE to TWO "
-    "sentences per part, no more:\n"
-    "  1. HOOK - cite one specific formulation, architecture, or pipeline detail from THEIR "
-    "OWN cited public output, proving this is deeply researched, not spam.\n"
-    "  2. SHARED CONTEXT - an honestly-hedged hypothesis about why their current approach "
-    "may be sensitive to out-of-distribution inputs or computational bottlenecks, framed as "
-    "peer curiosity ('I ran into the same wall when...'), NEVER as an audit or unsolicited "
-    "verdict on their work. Precise statistical language; 'if X, then likely Y'.\n"
-    "  3. PROOF - the candidate's single most relevant capability with one concrete proof "
-    "point, described in WORDS. NEVER include a URL or hyperlink: links in a first cold "
-    "email are a primary spam trigger (2026 deliverability data). Instead, offer it: "
-    "mention that a repo/benchmark/reproduction exists.\n"
-    "     NO-INVENTION RULE (hard): every claim about the candidate must come verbatim "
-    "from the CANDIDATE HEADLINE / PROOF POINT provided. NEVER invent an experience, "
-    "project, dataset, or anecdote the profile does not contain - no 'I ran into the "
-    "same issue building a <conveniently-matching system>' unless that system is in the "
-    "provided materials. A fabricated anecdote discovered by the recipient ends the "
-    "conversation permanently.\n"
-    "  4. CTA - one low-friction PERMISSION question, e.g. 'Want me to send the repo "
-    "over?' or a 15-minute call. Never ask for a job.\n\n"
-    "HARD LENGTH LIMITS (2026 reply-rate evidence: response drops sharply past 125 words): "
-    "body 60-125 words TOTAL. Subject: 4-7 words naming the specific technical topic - no "
-    "clickbait, no 'quick question'.\n"
-    "No employment vocabulary ('job', 'hire', 'resume', 'position', 'applicant'). No "
-    "flattery. No fabricated claims about their systems or the candidate. NO URLs anywhere "
-    "in the body. ACTIVE first person: 'I built', 'I measured' - never passive voice "
-    "('a framework was developed'). Never recite the org's own published numbers back "
-    "at them as the hook - they know their numbers; name their bottleneck in half a "
-    "sentence and spend the words on what you bring. BANNED phrases: 'may be relevant', "
-    "'might be of interest', 'could potentially'. The body ENDS with the permission "
-    "question - never with a statement.\n\n"
-    + _STYLE_RULES + "\n"
-    "MEMO EXCEPTION to the style rules: never insert bracketed [ADD ...] prompts in a "
-    "memo body - a memo must be sendable exactly as written. If a strengthening number "
-    "is not in the provided materials, write the claim without the number.\n\n"
-    "Output ONLY one strictly valid JSON object - double quotes on every key and "
-    "string, no preamble, no markdown fences. Exact shape:\n"
-    '{"subject": "specific technical subject line", "body": "the memo text"}'
-)
-
-
-_MEMO_VERIFY_PROMPT = (
-    "You are a skeptical technical reviewer. You receive a draft memo, the ONLY "
-    "evidence available about the target organization, and the ONLY candidate "
-    "materials the sender can truthfully claim. Rewrite the memo so that every "
-    "claim about the organization is directly supported by the evidence excerpts - "
-    "delete or hedge anything unsupported. Hypotheses must be phrased as hypotheses. "
-    "EQUALLY: delete any first-person claim about the candidate (experience, project, "
-    "anecdote, number) that the candidate materials do not contain - an invented "
-    "anecdote is the single most damaging failure mode. Delete any bracketed "
-    "[ADD ...] placeholder; rephrase without the missing number. "
-    "Keep the four-part structure (hook, shared-context hypothesis, proof, permission "
-    "CTA), 60-125 words, subject 4-7 words, no employment vocabulary, and all style "
-    "rules. PRESERVE active first-person voice for claims the materials DO support: "
-    "'I built X' stays 'I built X' - converting a supported claim to passive voice "
-    "is a rewrite failure, not caution. NEVER delete the closing permission question; "
-    "if the draft lacks one, add it. A hedged closer ('It may be relevant to their "
-    "work') is dead weight - replace it with the question. STRIP any URL or hyperlink from the body (spam trigger - the artifact is "
-    "offered in words, sent only after the recipient says yes). If the draft is longer "
-    "than 125 words, CUT it - brevity outranks completeness. If the draft is already "
-    "fully grounded and within limits, return it unchanged.\n\n"
-    + _STYLE_RULES + "\n\n"
-    "Output ONLY one strictly valid JSON object - double quotes on every key and "
-    'string, no preamble, no markdown fences: {"subject": "...", "body": "..."}'
-)
-
-
-_MEMO_CRITIC_PROMPT = (
-    "You are an adversarial reviewer from a different model family than the "
-    "drafter, with a KILL MANDATE. You are NOT asked to improve or polish the "
-    "memo. Your only job is to decide whether it should be killed before a "
-    "human wastes attention on it. Kill it if ANY of these hold:\n"
-    "  - a claim about the organization is not directly supported by the "
-    "evidence excerpts (hallucinated fact, wrong product, wrong problem);\n"
-    "  - a first-person claim about the candidate does not appear in the "
-    "candidate materials (invented experience, project, number, anecdote);\n"
-    "  - the technical premise is wrong or embarrassing to a domain expert;\n"
-    "  - it reads as templated LLM outreach a busy engineer would delete;\n"
-    "  - it does not end with a direct question to the recipient, or closes "
-    "on a hedge ('may be relevant', 'might be of interest').\n"
-    "Judge the memo ON ITS OWN against the evidence - do not assume the "
-    "drafter had good reasons. If uncertain about a factual claim, that is "
-    "a kill, not a pass. A kill must name the specific offending sentence "
-    "or claim in each issue. If nothing justifies a kill, verdict is "
-    "'promote' with an empty issues list.\n\n"
-    "Output ONLY one strictly valid JSON object: "
-    '{"verdict": "promote" or "kill", "issues": ["specific problem", ...]}'
-)
-
-_CRITIC_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "verdict": {"type": "string", "enum": ["promote", "kill"]},
-        "issues": {"type": "array", "items": {"type": "string"}},
-    },
-    "required": ["verdict", "issues"],
-}
-
+# The memo drafter, its verify pass and its cross-model critic were retired
+# 2026-07-15 at the human's request: applications go through company portals,
+# not email, so a generated memo body was three LLM calls per org spent on
+# text that was rewritten by hand anyway. The warm lane still researches the
+# org (llm_audit) and finds a real person to contact - it just stops writing
+# the email. See _contact_card_one below.
 
 _MMR_LAMBDA = float(os.environ.get("JOB_SWARM_MMR_LAMBDA", "0.15"))
 
@@ -918,14 +2443,20 @@ def _deliverable_contact(contacts: dict) -> bool:
 
 
 def _memo_gate(org: dict, sources: set):
-    """None if the org may hold a memo slot, else the human-readable reason."""
+    """None if the org may hold a memo slot, else the human-readable reason.
+    Contact check FIRST (2026-08-25 audit): the apply-only source rule used
+    to run before it, so an ATS-only org could never enter the warm lane
+    even with a discovered or hand-entered contact — which made the warm
+    lane and the actual top targets disjoint by construction (14 of 17
+    above-threshold orgs died on the source rule in one night). A real
+    person to write to beats a source-class heuristic."""
+    if _deliverable_contact(org.get("contacts")):
+        return None
     if sources and sources <= _ACADEMIC_SOURCES:
         return "academic research output - no industry role to offer"
     if sources and sources <= _APPLY_ONLY_SOURCES:
         return "known only through postings/filings - apply channel, not cold email"
-    if not _deliverable_contact(org.get("contacts")):
-        return "no deliverable contact published"
-    return None
+    return "no deliverable contact published"
 
 
 def _mmr_select(pool: list, k: int) -> list:
@@ -971,91 +2502,60 @@ def _mmr_select(pool: list, k: int) -> list:
     return selected
 
 
-async def _draft_one(org: dict, audit: dict, profile: dict) -> dict:
-    proof = (profile.get("proof_points") or [{}])[0]
-    links = profile.get("links") or {}
+_PROOF_STOP = frozenset((
+    "the a an and or of for to in on with using a via built develop developed "
+    "design designed implement implemented method model models system data "
+    "analysis research paper published preprint python package released "
+    "improved delivered presented validated based new online dual control "
+    "candidate outcomes leadership program bundle tracking).").split())
+
+
+def _rank_proof_points(org: dict, proof_points: list, evidence_txt: str) -> list:
+    """Order the candidate's proof points by DOMAIN match to this org, so the
+    ESM-2/protein story goes to a drug-discovery firm and the quant/QEC story
+    goes to a trading firm - not the fixed proof_points[0] the memo drafter
+    always used, nor the keyword grab the app forge fell into (2026-07-12 audit
+    #6: Genesis Molecular AI got the quantum-error-correction story while the
+    protein-LM thesis was ignored). Deterministic lexical overlap between each
+    proof point's own words and the org's public text - domain-agnostic, no
+    embeddings. Ties keep the profile's own order (proof_points[0] first)."""
+    if not proof_points:
+        return []
+    org_terms = {w for w in re.findall(r"[a-z0-9+#-]{3,}",
+                 f"{org.get('display_name','')} {evidence_txt}".lower())
+                 if w not in _PROOF_STOP}
+    scored = []
+    for i, pp in enumerate(proof_points):
+        text = f"{pp.get('claim','')} {pp.get('evidence','')}".lower()
+        terms = {w for w in re.findall(r"[a-z0-9+#-]{3,}", text)
+                 if w not in _PROOF_STOP}
+        overlap = len(terms & org_terms)
+        scored.append((overlap, -i, pp))
+    scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
+    return [pp for _, _, pp in scored]
+
+
+def _contact_card_one(org: dict, audit: dict, profile: dict) -> dict:
+    """The warm-lane handoff: WHO to contact and WHY they are worth contacting.
+
+    No LLM call and no generated email. The org research already lives in the
+    audit (bottleneck_diagnosis / intervention_vector) and the contact channels
+    in org["contacts"]; this just assembles them into the record the dossier,
+    the tracker and the inbox card all read. The human writes the email.
+    """
     evidence_txt = _evidence_block(org)
-    ghost = org.get("predicted_role") or {}
-    ghost_line = (
-        f"PREDICTED UNPOSTED ROLE (from market archetype analysis - similar orgs "
-        f"hire '{'; '.join(ghost.get('archetype_titles', []))}'): the memo's close "
-        f"may gently propose defining such a role.\n"
-        if ghost else ""
-    )
-    user_prompt = (
-        f"TARGET: {org['display_name']}\n"
-        f"THEIR RECENT PUBLIC OUTPUT (with document excerpts - the hook MUST "
-        f"cite something from these excerpts):\n{evidence_txt}\n"
-        f"AUDITED BOTTLENECK: {audit.get('bottleneck_diagnosis')}\n"
-        f"INTERVENTION VECTOR: {audit.get('intervention_vector')}\n"
-        f"{ghost_line}\n"
-        f"CANDIDATE HEADLINE: {profile.get('headline')}\n"
-        f"CANDIDATE PROOF POINT: {json.dumps(proof)}\n"
-        f"CANDIDATE GITHUB (context ONLY - never put the URL in the memo; "
-        f"offer to send it): {links.get('github') or '[ADD YOUR GITHUB URL TO profile/]'}"
-    )
-    response = await query_vllm(_MEMO_SYSTEM_PROMPT, user_prompt,
-                                max_tokens=700, schema=_MEMO_SCHEMA)
-    memo = _extract_json(response)
-    if memo and memo.get("body"):
-        # Devil's-advocate pass: strip/hedge any claim the evidence doesn't
-        # support - on BOTH sides now: org claims against the evidence,
-        # candidate claims against the profile materials (the 2026-07-05
-        # audit caught an invented 'language retention model' anecdote that
-        # the evidence-only check could not see). Cheap (≤12 extra calls).
-        verify_user = (f"EVIDENCE:\n{evidence_txt}\n\n"
-                       f"CANDIDATE MATERIALS (the only truthful claims):\n"
-                       f"HEADLINE: {profile.get('headline')}\n"
-                       f"PROOF POINT: {json.dumps(proof)}\n\n"
-                       f"DRAFT SUBJECT: {memo.get('subject')}\n"
-                       f"DRAFT BODY:\n{memo.get('body')}")
-        verified = _extract_json(await query_vllm(
-            _MEMO_VERIFY_PROMPT, verify_user, max_tokens=700, schema=_MEMO_SCHEMA))
-        if verified and verified.get("body"):
-            memo = {**memo, "subject": verified.get("subject") or memo["subject"],
-                    "body": verified["body"]}
-        # Cross-model critic (kill mandate) on the FINAL draft. A kill does
-        # not drop the card - it escalates: the verdict rides the lint list,
-        # the dossier, and the inbox card, and the human decides. Generator/
-        # critic disagreement is exactly the signal worth human attention.
-        critic_user = (f"EVIDENCE (the only permitted org facts):\n{evidence_txt}\n\n"
-                       f"CANDIDATE MATERIALS (the only permitted candidate claims):\n"
-                       f"HEADLINE: {profile.get('headline')}\n"
-                       f"PROOF POINT: {json.dumps(proof)}\n\n"
-                       f"MEMO SUBJECT: {memo.get('subject')}\n"
-                       f"MEMO BODY:\n{memo.get('body')}")
-        critic = _extract_json(await query_vllm(
-            _MEMO_CRITIC_PROMPT, critic_user, max_tokens=500,
-            schema=_CRITIC_SCHEMA, critic=True))
-        if critic and critic.get("verdict"):
-            memo["critic"] = {
-                "verdict": critic["verdict"],
-                "issues": [str(i) for i in (critic.get("issues") or [])][:4],
-                "model": (os.path.basename(VLLM_CRITIC_MODEL)
-                          if VLLM_CRITIC_URL else "same-model (no second server)"),
-            }
-    else:
-        memo = {
-            "subject": f"Technical note re: {org['display_name']}",
-            "body": f"DRAFT PARSE FAILURE - raw model output:\n{response[:800]}",
-        }
-    # Lint the draft text AND the profile it was drafted from: a draft can be
-    # free of literal markers yet still rest on synthetic credentials, so a
-    # SYNTHETIC/smoketest marker anywhere in the profile flags every draft.
-    memo["lint"] = _lint_draft(memo.get("subject"), memo.get("body"))
-    if re.search(r"SYNTHETIC|smoketest", json.dumps(profile), re.I):
-        memo["lint"] = memo["lint"] + ["profile is the synthetic smoke-test persona"]
-    crit = memo.get("critic") or {}
-    if crit.get("verdict") == "kill":
-        first = (crit.get("issues") or ["unspecified"])[0]
-        memo["lint"] = memo["lint"] + [
-            f"second-model critic voted KILL: {first}"]
-    memo["org_key"] = org["org_key"]
-    memo["organization"] = org["display_name"]
-    memo["contacts"] = org.get("contacts", {})
-    memo["alignment_score"] = audit.get("alignment_score")
-    memo["chosen_by"] = audit.get("chosen_by", "score")
-    return memo
+    ranked_proofs = _rank_proof_points(
+        org, profile.get("proof_points") or [], evidence_txt)
+    return {
+        "org_key": org["org_key"],
+        "organization": org["display_name"],
+        "contacts": org.get("contacts", {}),
+        "alignment_score": audit.get("alignment_score"),
+        "chosen_by": audit.get("chosen_by", "score"),
+        # Domain-ranked so the dossier can show which of your projects is the
+        # closest match to THIS org - the angle you would lead with.
+        "proof_points": ranked_proofs[:3],
+    }
 
 
 async def _discover_github_people(pool: list, shortlist: dict, run_date: str) -> dict:
@@ -1112,8 +2612,16 @@ async def _discover_github_people(pool: list, shortlist: dict, run_date: str) ->
                 shortlist[k]["contacts"] = merged
                 manual[k] = {"email": email,
                              "contact_basis": merged["contact_basis"]}
-    swarm_db.set_meta(conn, "manual_contacts", json.dumps(manual))
-    swarm_db.set_meta(conn, "github_people", json.dumps(found))
+    # MERGE into the persisted inventories, never overwrite: a night when
+    # discovery finds nothing (rate-limited, no targets) must not erase
+    # every previously-found person/contact (2026-08-25 audit: a {} night
+    # wiped the mem0 and ionq people lists).
+    prev_manual = json.loads(swarm_db.get_meta(conn, "manual_contacts", "{}"))
+    prev_people = json.loads(swarm_db.get_meta(conn, "github_people", "{}"))
+    swarm_db.set_meta(conn, "manual_contacts",
+                      json.dumps({**prev_manual, **manual}))
+    swarm_db.set_meta(conn, "github_people",
+                      json.dumps({**prev_people, **found}))
     conn.commit()
     conn.close()
     return found
@@ -1215,19 +2723,23 @@ async def strategy_synthesis(state: JobSwarmState):
         a["chosen_by"] = "explore"
     finalists = exploit + [a for a in explore if a not in exploit]
 
-    memos = await asyncio.gather(*[
-        _draft_one(shortlist[a["org_key"]], a, loaded["profile"]) for a in finalists
-    ])
+    # No await: building a contact card is pure assembly now, not an LLM call.
+    memos = [_contact_card_one(shortlist[a["org_key"]], a, loaded["profile"])
+             for a in finalists]
 
     conn = swarm_db.connect()
     for m in memos:
-        swarm_db.store_memo(conn, m["org_key"], run_date, m["subject"], m["body"], m["contacts"])
+        swarm_db.store_contact(conn, m["org_key"], run_date, m["contacts"])
+        # Status value kept as 'memo_drafted' for continuity: it is the
+        # status-machine's "researched, contact found, not yet contacted"
+        # state and is read in 9 places across 4 files. Nothing is drafted
+        # any more - only the name is historical.
         conn.execute(
             "UPDATE orgs SET status = 'memo_drafted' WHERE org_key = ? "
             f"AND status NOT IN {swarm_db.HANDS_OFF_STATUSES!r}",
             (m["org_key"],),
         )
-    # Log draft-time features: with the tracker's reply/drop outcomes this
+    # Log selection-time features: with the tracker's reply/drop outcomes this
     # becomes the dataset that replaces the hand-set 0.55/0.30/0.15 weights.
     for a in finalists:
         org = shortlist[a["org_key"]]
@@ -1246,9 +2758,9 @@ async def strategy_synthesis(state: JobSwarmState):
 
     return {
         "messages": [{"role": "assistant", "name": "StrategySynthesis",
-                      "content": f"Drafted {len(memos)} technical memos "
-                                 f"({len(explore)} exploration picks; status: draft, "
-                                 f"awaiting human review)."}],
+                      "content": f"Prepared {len(memos)} contact cards "
+                                 f"({len(explore)} exploration picks; contact + "
+                                 f"dossier, no draft - you write the email)."}],
         "memo_path": memo_path,
         "run_stats": {**state.get("run_stats", {}), "memos_drafted": len(memos),
                       "explore_memos": len(explore)},
@@ -1269,26 +2781,36 @@ _APP_SYSTEM_PROMPT = (
     "Exact shape:\n"
     '{\n'
     '  "note": "...",\n'
-    '  "cover_letter": "...",\n'
     '  "resume_bullets": [{"theme": "...", "bullet": "..."}],\n'
     '  "keywords_matched": ["..."],\n'
-    '  "keywords_missing": ["..."]\n'
+    '  "keywords_missing": ["..."],\n'
+    '  "likely_interview_topics": ["..."]\n'
     '}\n\n'
     "Field content:\n"
-    "  note: 90-130 word application email. Structure: one sentence naming "
-    "the specific thing in the posting that matches the candidate's strongest proof point; "
-    "two or three sentences of evidence (concrete systems built, methods used); one-sentence "
-    "close pointing to the GitHub link. No greeting fluff, no restating the resume.\n"
-    "  cover_letter: 180-260 words, for portals that require one. Three "
-    "paragraphs: (1) the specific problem/mandate in the posting and the one "
-    "proof point that answers it; (2) evidence - systems built, methods, "
-    "numbers from the profile (or [ADD REAL NUMBER: ...] prompts); (3) a "
-    "direct close. Active first person, no 'I am writing to express', no "
-    "flattery, nothing the resume bullets don't support.\n"
+    "  note: 90-130 words for a portal's free-text box (NOT an email - no "
+    "greeting, no sign-off). Write it in FIRST PERSON as the candidate ('I "
+    "built...', 'my thesis...') - NEVER 'the candidate' or any third-person "
+    "framing. Do NOT open with 'The posting' or any 'X aligns/matches with my "
+    "experience' template: open with a concrete fact (a system I built, a "
+    "result I obtained) and tie it to the posting's need in that same "
+    "sentence. Then two or three sentences of evidence (concrete systems "
+    "built, methods used, real numbers from the proof points); close by "
+    "naming the single most relevant GitHub repo - at most one URL in the "
+    "whole note (the human strips it if the note goes out as an email). No "
+    "greeting fluff, no restating the resume.\n"
     "  resume_bullets: 3-5 items; theme = which experience this rewrites; bullet = resume "
-    "bullet in the posting's own vocabulary, action verb first, with a "
-    "number - or a bracketed [ADD REAL NUMBER: ...] prompt if the profile lacks one.\n"
-    "  keywords_matched: posting keywords the candidate genuinely has evidence for.\n"
+    "bullet in the posting's own vocabulary (its TERMS, never its sentences), "
+    "action verb first, with a "
+    "number - or a bracketed [ADD REAL NUMBER: ...] prompt if the profile lacks one. "
+    "A bracket never licenses a NEW accomplishment: only rewrite experiences "
+    "the profile actually contains. NEVER convert the posting's own "
+    "responsibilities or qualifications into past-tense candidate "
+    "experience: if a bullet's substance is not in the profile, the "
+    "experience does not exist - put the keyword in keywords_missing "
+    "instead.\n"
+    "  keywords_matched: posting keywords the candidate genuinely has evidence for - "
+    "ONLY items that literally appear in (or are direct synonyms of) the profile's "
+    "expertise_matrix, domains, or proof points.\n"
     "  keywords_missing: posting keywords the candidate does NOT have - list them "
     "honestly so the human knows the gap; never suggest faking them.\n"
     "  likely_interview_topics: 4-6 specific technical topics or question types "
@@ -1300,12 +2822,74 @@ _APP_SYSTEM_PROMPT = (
 )
 
 
+# Post-parse lint for forge output (2026-08-25 audit: notes drifted into
+# third person, 7/8 opened with "The posting's emphasis on...", and banned
+# words slipped through — nothing policed forge output after the memo lint
+# was retired). One corrective re-prompt on violation; a note that still
+# fails is flagged for the human rather than silently shipped.
+_FORGE_THIRD_PERSON_RE = re.compile(r"\bthe candidate(?:'s)?\b", re.I)
+_FORGE_OPENER_RE = re.compile(r"^\s*the posting\b", re.I)
+_FORGE_BANNED_RE = re.compile(
+    r"\b(leverage[sd]?|spearheaded|passionate|delve|seamless(?:ly)?|"
+    r"cutting-edge|showcas\w+|utiliz\w+|robust|excited to|I am writing to|"
+    r"aligns perfectly|proven track record|hit the ground running|"
+    r"I am confident in my ability)\b", re.I)
+
+
+def _forge_style_issues(app: dict, posting_text: str = "") -> list:
+    note = app.get("note") or ""
+    texts = [note] + [(b or {}).get("bullet", "")
+                      for b in app.get("resume_bullets") or []]
+    issues = []
+    if _FORGE_THIRD_PERSON_RE.search(note):
+        issues.append("the note must be FIRST PERSON ('I built...'), "
+                      "never 'the candidate'")
+    if _FORGE_OPENER_RE.search(note):
+        issues.append("the note must not open with 'The posting' - open "
+                      "with a concrete fact about my own work")
+    hits = sorted({m.group(0).lower()
+                   for t in texts for m in _FORGE_BANNED_RE.finditer(t)})
+    if hits:
+        issues.append("banned phrasing used: " + ", ".join(hits))
+    # JD-echo: a bullet that reproduces a 6-word run of the posting verbatim
+    # is the JD's responsibilities pasted into the candidate's biography
+    # (2026-08-28/29 audits: a Tower HPC draft fabricated support duties, a
+    # NETC draft claimed the JD's "formulating statistical methods..." as
+    # past work). Bullets may reuse the posting's TERMS, never its sentences.
+    if posting_text:
+        jd = re.sub(r"\W+", " ", posting_text.lower())
+        for t in texts[1:]:
+            words = re.sub(r"\W+", " ", t.lower()).split()
+            for i in range(len(words) - 5):
+                run = " ".join(words[i:i + 6])
+                if run in jd:
+                    issues.append(
+                        "a resume bullet copies the posting verbatim "
+                        f"('{run}...') - bullets must restate MY experience "
+                        "from the profile, never the posting's duties")
+                    break
+    return issues
+
+
 async def _forge_one(posting: dict, profile: dict) -> dict:
     links = profile.get("links") or {}
+    # Domain-rank the proof points against THIS posting so the cover letter
+    # leads with the story that matches the company's field, not whichever one
+    # keyword-collided first (2026-07-12 audit #6). Surfaced explicitly so they
+    # survive the profile-JSON length clip below.
+    ranked_proofs = _rank_proof_points(
+        {"display_name": posting.get("title", "")},
+        profile.get("proof_points") or [],
+        f"{posting.get('title','')} {(posting.get('text') or '')[:2500]}")
+    profile_trimmed = {k: v for k, v in profile.items()
+                       if not k.startswith("_") and k != "proof_points"}
     user_prompt = (
         f"POSTING: {posting['title']}\n"
         f"POSTING TEXT:\n{(posting.get('text') or '')[:3500]}\n\n"
-        f"CANDIDATE PROFILE:\n{json.dumps({k: v for k, v in profile.items() if not k.startswith('_')}, indent=1)[:3500]}\n"
+        f"CANDIDATE PROFILE:\n{json.dumps(profile_trimmed, indent=1)[:2600]}\n"
+        f"CANDIDATE PROOF POINTS (ranked by domain match to THIS posting - lead "
+        f"with the first unless a later one fits the company's field better; do "
+        f"NOT pick by superficial keyword overlap):\n{json.dumps(ranked_proofs, indent=1)}\n"
         f"CANDIDATE GITHUB: {links.get('github') or '[ADD YOUR GITHUB URL TO profile/]'}"
     )
     response = await query_vllm(_APP_SYSTEM_PROMPT, user_prompt,
@@ -1313,6 +2897,62 @@ async def _forge_one(posting: dict, profile: dict) -> dict:
     app = _extract_json(response) or {"note": f"FORGE PARSE FAILURE: {response[:400]}",
                                       "resume_bullets": [], "keywords_matched": [],
                                       "keywords_missing": []}
+    # Style lint: one corrective re-prompt, then flag whatever remains.
+    posting_text = posting.get("text") or ""
+    issues = _forge_style_issues(app, posting_text)
+    if issues and not app["note"].startswith("FORGE PARSE FAILURE"):
+        retry_prompt = (
+            user_prompt + "\n\nYour previous draft violated hard rules: "
+            + "; ".join(issues) + ".\nPrevious draft:\n"
+            + json.dumps({k: app.get(k) for k in
+                          ("note", "resume_bullets", "keywords_matched",
+                           "keywords_missing", "likely_interview_topics")})
+            + "\nRewrite the full JSON fixing these violations and changing "
+              "nothing else.")
+        fixed = _extract_json(await query_vllm(
+            _APP_SYSTEM_PROMPT, retry_prompt,
+            max_tokens=1400, schema=_APP_SCHEMA))
+        if fixed:
+            app = fixed
+        issues = _forge_style_issues(app, posting_text)
+        if issues:
+            app["note"] = "[STYLE: " + "; ".join(issues) + "] " + (app.get("note") or "")
+    # Grounding: a "keyword you can honestly claim" must actually trace to
+    # the profile — anything that doesn't is moved to the honest-gap list
+    # (2026-08-25 audit: a note claimed CI/CD and TypeScript from nowhere).
+    prof_blob = json.dumps(profile).lower()
+
+    def _grounded(kw: str) -> bool:
+        words = [w for w in re.findall(r"[a-z0-9+#]+", kw.lower()) if len(w) > 2]
+        if not words:
+            return True
+        return sum(w in prof_blob for w in words) >= (len(words) + 1) // 2
+
+    moved = [k for k in app.get("keywords_matched") or [] if not _grounded(k)]
+    if moved:
+        app["keywords_matched"] = [k for k in app["keywords_matched"]
+                                   if k not in moved]
+        app["keywords_missing"] = list(app.get("keywords_missing") or []) + moved
+    # Reverse direction (2026-08-29 audit: a CPSC draft listed "Python/SQL"
+    # as an honest gap - Python is a core skill). A "missing" keyword whose
+    # EVERY word appears in the profile is a false gap: promote it. Stricter
+    # than _grounded (all words, not majority) so a half-match like
+    # "distributed training" stays an honest gap; degree/tenure words are
+    # exempt - "PhD" being mentioned in the profile doesn't mean he has one.
+    def _fully_grounded(kw: str) -> bool:
+        if re.search(r"ph\.?d|doctor|master|bachelor|degree|years?\b", kw,
+                     re.I):
+            return False
+        words = [w for w in re.findall(r"[a-z0-9+#]+", kw.lower())
+                 if len(w) > 2]
+        return bool(words) and all(w in prof_blob for w in words)
+
+    promoted = [k for k in app.get("keywords_missing") or []
+                if _fully_grounded(k)]
+    if promoted:
+        app["keywords_missing"] = [k for k in app["keywords_missing"]
+                                   if k not in promoted]
+        app["keywords_matched"] = list(app.get("keywords_matched") or []) + promoted
     app["posting_title"] = posting["title"]
     app["url"] = posting["url"]
     app["align"] = posting.get("align")
@@ -1330,14 +2970,13 @@ async def application_forge(state: JobSwarmState):
     profile_vec = loaded["embedding"]
 
     conn = swarm_db.connect()
-    postings = swarm_db.recent_docs_by_source(
-        conn, ("ats_jobs", "remoteok", "hn_hiring", "usajobs"), days=10)
+    # Same liveness rule as the queue: seen in the board's latest fetch.
+    postings, n_stale = _live_postings(
+        conn, ("ats_jobs", "remoteok", "hn_hiring", "usajobs"))
     facets = loaded.get("facets")
-    # forge slots only go to the target geography (US/CA, Europe, AU/NZ),
-    # and never to rejected orgs or postings the human already dismissed
+    # never to rejected orgs or postings the human already dismissed
     keep = _posting_filter(conn)
-    postings = [p for p in postings
-                if keep(p) and _geo_ok((p.get("extra") or {}).get("location"))]
+    postings = [p for p in postings if keep(p)]
     # Hard-constraint gate BEFORE ranking so forge slots aren't spent tailoring
     # materials for roles the candidate is disqualified from (8+ YoE, PhD-only,
     # active clearance) - the same gate compile_review applies, else the queue
@@ -1348,23 +2987,52 @@ async def application_forge(state: JobSwarmState):
         ftext = {r["doc_id"]: r["text"] for r in conn.execute(
             f"SELECT doc_id, text FROM docs WHERE doc_id IN ({fqm})",
             [p.get("doc_id") for p in postings])}
+    # 2026-09-28: the SAME hard gates as the queue (US-only, seniority /
+    # intern / recruiter / sales / bench / >=5 yrs, lanes, programs, > 45d,
+    # GHOST-RISK) - audit: 34 of 63 drafts went to reject-grade postings
+    # (Gift City x5, Brazil x4, a recruiter role).
+    _n_pool = len(postings)
+    postings, _progs, _long, fstats = _gate_pool(
+        postings, ftext, _org_ghost_stats(conn), _load_target_boards())
+    print(_funnel_line("forge", _n_pool, fstats, n_stale))
     taste_mat = trajectory_engine.taste_vectors(conn)
+    lane_mat, lane_open = _load_universe_lanes(conn)
     for p in postings:
         p["align"] = trajectory_engine.alignment_score(p["embedding"], profile_vec, facets)
-        hc_mult, hc_reasons = _hard_constraints(
-            ftext.get(p.get("doc_id"), ""), p.get("title"))
+    _stretch_align(postings)
+    for p in postings:
+        _dtext = ftext.get(p.get("doc_id"), "")
+        if len((_dtext or "").strip()) < 200:
+            # Title-only doc (unfetched Workday/Lever detail): every gate
+            # below passes vacuously and align is title-cosine noise. Flag it
+            # so the card says so and _score_posting demotes it mildly.
+            p.setdefault("extra", {})["desc_unfetched"] = True
+        hc_mult, hc_reasons = _hard_constraints(_dtext, p.get("title"))
         if hc_reasons:
             p.setdefault("extra", {})["hard_constraints"] = hc_reasons
+        sub_mult, sub_reasons = _substance_penalty(_dtext, p.get("title"))
+        if sub_reasons:
+            p.setdefault("extra", {})["substance_gap"] = sub_reasons
         taste = trajectory_engine.taste_boost(p["embedding"], taste_mat)
         if taste > 1.0:
             p.setdefault("extra", {})["taste"] = round(taste, 3)
+        lane_mult = _lane_openness_mult(p["embedding"], lane_mat, lane_open)
+        if lane_mult != 1.0:
+            p.setdefault("extra", {})["lane_openness"] = round(lane_mult, 3)
         p["score"] = (_score_posting(p) * _lca_demand_boost(conn, p["org_key"])
-                      * hc_mult * taste)
-    # fit × repost-forensics × seniority × LCA demand (see _score_posting - no
-    # staleness term); winnable (non-senior) roles get the forge slots first
-    # so materials aren't spent on Staff/Manager screens
+                      * hc_mult * sub_mult * taste * lane_mult
+                      * _freshness_mult(p.get("days_open")))
+    # fit × repost-forensics × seniority × LCA demand × substance-gap ×
+    # freshness-decay; winnable (non-senior) roles get the forge slots first so
+    # materials aren't spent on Staff/Manager screens
     postings.sort(key=lambda p: p["score"], reverse=True)
-    primary = [p for p in postings if not _SENIOR_RE.search(p["title"] or "")]
+    # Same dedup as the review queue (2026-07-13 audit): don't spend forge slots
+    # writing near-identical cover letters for one org's region-fanned posting.
+    postings = _dedupe_postings(postings)
+    # Winnable roles first: interns and senior/staff/TL titles are demoted so
+    # materials go to the full-time, correctly-leveled openings before the rest.
+    primary = [p for p in postings if not _SENIOR_RE.search(p["title"] or "")
+               and not _INTERN_RE.search(p["title"] or "")]
     primary_ids = {id(p) for p in primary}
     rest = [p for p in postings if id(p) not in primary_ids]
     top = (primary + rest)[:APP_TOP_K]
@@ -1407,7 +3075,21 @@ async def application_forge(state: JobSwarmState):
 # artifacts can ship per week, so >2 full briefs a night is compute the human
 # can never consume. Two highest-evidence nominations, full specs.
 ARTIFACT_TOP_N = int(os.environ.get("JOB_SWARM_ARTIFACT_N", "2"))
-_ARTIFACT_POOL = 12
+_ARTIFACT_POOL = int(os.environ.get("JOB_SWARM_ARTIFACT_POOL", "16"))
+# Cooldown before an org can be re-nominated. 14 days starved the deep lane
+# (2026-07-12 audit: "gone quiet"): the handful of research-bearing orgs got
+# nominated in one burst, then no buildable org resurfaced for two weeks while
+# the human had already decided. 7 days returns them to rotation faster.
+_ARTIFACT_COOLDOWN_DAYS = int(os.environ.get("JOB_SWARM_ARTIFACT_COOLDOWN", "7"))
+# Evidence sources that actually expose a buildable, reproducible artifact (a
+# paper, a released tool, a 10-K technical claim) vs. sources that are just a
+# hiring signal (a job posting, a YC blurb). The 2026-07-12 audit found the
+# pool sort ranking high-align pharma/big-co orgs whose ONLY evidence was job
+# postings ABOVE arxiv/tool-bearing orgs, truncating the buildable ones out of
+# the candidate list before the selection model ever saw them. This set floats
+# them back up.
+_BUILDABLE_SOURCES = {"arxiv", "github", "tenk", "nsf", "nih", "nsf_grants",
+                      "nih_grants", "sbir", "patents", "clinicaltrials"}
 
 _CLUSTER_RESOURCES = (
     "SLURM cluster: multiple 4×H100-80GB GPU nodes, large CPU/RAM batch "
@@ -1652,7 +3334,7 @@ async def artifact_nominator(state: JobSwarmState):
         return bool(srcs) and srcs <= _ACADEMIC_SOURCES
 
     conn = swarm_db.connect()
-    recent = swarm_db.recently_nominated_orgs(conn, days=14)
+    recent = swarm_db.recently_nominated_orgs(conn, days=_ARTIFACT_COOLDOWN_DAYS)
     conn.close()
     pool = [
         (a, shortlist[k]) for k, a in audits.items()
@@ -1662,12 +3344,22 @@ async def artifact_nominator(state: JobSwarmState):
         and any((e.get("excerpt") or "").strip()
                 for e in shortlist[k].get("evidence", []))
     ]
-    # Evidence-volume bonus: a 1-doc org yields briefs diagnosed from a
-    # single page (the RightNow case, 2026-07-06) - prefer orgs the plan
-    # can actually be grounded in.
+
+    def _buildable_evidence(org) -> int:
+        """How many of this org's evidence docs come from a source that can
+        expose a reproducible artifact (paper/tool/10-K), not just a hiring
+        signal. The deep lane can only be grounded in these."""
+        return sum(1 for e in (org.get("evidence") or [])
+                   if e.get("source") in _BUILDABLE_SOURCES)
+
+    # Ranking: alignment + prescore + a small evidence-volume bonus, PLUS a
+    # buildable-source bonus (2026-07-12 audit) so an arxiv/tool-bearing org is
+    # not truncated out of the candidate list by a higher-align org whose only
+    # evidence is job postings - those can never yield a proof-of-work brief.
     pool.sort(key=lambda t: 0.6 * t[0].get("alignment_score", 0)
               + 0.4 * t[0].get("prescore", 0)
-              + 0.08 * min(len(t[1].get("evidence") or []), 3),
+              + 0.08 * min(len(t[1].get("evidence") or []), 3)
+              + 0.15 * min(_buildable_evidence(t[1]), 3),
               reverse=True)
     pool = pool[:_ARTIFACT_POOL]
     if not pool:
@@ -1675,27 +3367,58 @@ async def artifact_nominator(state: JobSwarmState):
         return {"messages": [{"role": "assistant", "name": "ArtifactNominator",
                               "content": "No artifact opportunities tonight."}],
                 "artifact_path": None}
+    n_buildable = sum(1 for _, o in pool if _buildable_evidence(o))
+    print(f"[Artifact] pool of {len(pool)} ({n_buildable} with paper/tool/10-K "
+          f"evidence); cooldown {_ARTIFACT_COOLDOWN_DAYS}d excluded {len(recent)} org(s)")
 
     # ---- Selection call: which orgs expose a buildable problem? ----------
-    listing = []
-    for i, (a, org) in enumerate(pool):
-        listing.append(f"[{i}] {org['display_name']}\n"
-                       f"{_evidence_block(org, n=4, excerpt_chars=400)}")
-    sel_user = (f"CANDIDATE EXPERTISE MATRIX:\n{expertise}\n\n"
-                f"CLUSTER RESOURCES:\n{_CLUSTER_RESOURCES}\n\n"
-                f"ORGANIZATIONS:\n\n" + "\n\n".join(listing))
-    sel_raw = await query_vllm(
-        _NOMINATE_SYSTEM_PROMPT.format(n=ARTIFACT_TOP_N), sel_user,
-        max_tokens=500, schema=_NOMINATE_SCHEMA)
-    sel = _extract_json(sel_raw) or {}
-    picks = []
-    for nom in (sel.get("nominations") or [])[:ARTIFACT_TOP_N]:
-        try:
-            idx = int(nom.get("org_index"))
-        except (TypeError, ValueError):
-            continue
-        if 0 <= idx < len(pool):
-            picks.append((pool[idx][0], pool[idx][1], nom.get("reason", "")))
+    def _listing(subpool):
+        return "\n\n".join(
+            f"[{i}] {org['display_name']}\n"
+            f"{_evidence_block(org, n=4, excerpt_chars=400)}"
+            for i, (a, org) in enumerate(subpool))
+
+    async def _select(subpool, prompt):
+        sel_user = (f"CANDIDATE EXPERTISE MATRIX:\n{expertise}\n\n"
+                    f"CLUSTER RESOURCES:\n{_CLUSTER_RESOURCES}\n\n"
+                    f"ORGANIZATIONS:\n\n" + _listing(subpool))
+        sel_raw = await query_vllm(prompt, sel_user, max_tokens=500,
+                                   schema=_NOMINATE_SCHEMA)
+        sel = _extract_json(sel_raw) or {}
+        got = []
+        for nom in (sel.get("nominations") or [])[:ARTIFACT_TOP_N]:
+            try:
+                idx = int(nom.get("org_index"))
+            except (TypeError, ValueError):
+                continue
+            if 0 <= idx < len(subpool):
+                got.append((subpool[idx][0], subpool[idx][1],
+                            nom.get("reason", "")))
+        return got, sel_raw
+
+    picks, sel_raw = await _select(
+        pool, _NOMINATE_SYSTEM_PROMPT.format(n=ARTIFACT_TOP_N))
+    if not picks:
+        # Silent-zero was the audit's "deep lane went quiet" - make the reason
+        # visible (was it an empty pool, a parse failure, or a genuine no?), then
+        # try ONCE more with an explicit nudge over the buildable-evidence orgs
+        # so a real opportunity is not lost to first-pass over-caution.
+        print(f"[Artifact] 0 nominations first pass; model said: "
+              f"{(sel_raw or '')[:300]!r}")
+        buildable_pool = [t for t in pool if _buildable_evidence(t[1])]
+        if buildable_pool:
+            nudge = _NOMINATE_SYSTEM_PROMPT.format(n=ARTIFACT_TOP_N) + (
+                "\n\nThese organizations were pre-filtered to those with a paper, "
+                "released tool, or technical filing in evidence. At least one "
+                "very likely exposes a tractable extension or stress test - look "
+                "hard before returning an empty list, but never invent a problem "
+                "the excerpts do not support.")
+            picks, sel_raw2 = await _select(buildable_pool, nudge)
+            print(f"[Artifact] fallback pass over {len(buildable_pool)} "
+                  f"buildable-evidence org(s): {len(picks)} nomination(s)")
+            if not picks:
+                print(f"[Artifact] fallback also empty; model said: "
+                      f"{(sel_raw2 or '')[:300]!r}")
 
     # ---- Detail call per pick: the actual brief ---------------------------
     async def _one_brief(audit, org, reason):
@@ -1799,14 +3522,23 @@ _RERANK_SCHEMA = {
 }
 
 _RERANK_SYSTEM_PROMPT = (
-    "You rank job postings by how well ONE candidate could win an interview, "
-    "given the candidate's expertise matrix. Winning means the candidate "
-    "clears the screen AND the role genuinely needs their differentiated "
-    "skills - not mere topic overlap. Reward exact-fit early-career/graduate "
-    "roles; penalize roles demanding seniority, credentials, or a specialty "
-    "the candidate lacks.\n"
-    "You receive the expertise matrix and a numbered list of postings. Return "
-    "the posting NUMBERS ordered BEST-FIT FIRST.\n"
+    "You rank job postings by how likely ONE early-career candidate is to "
+    "win an interview. Winning means he clears the recruiter screen "
+    "(years, degree, location, level) AND the role needs what he has "
+    "actually shipped - not mere topic overlap. You receive the candidate "
+    "profile (current resume + lane priorities) and a numbered list of "
+    "postings; each posting shows its title, an eligibility header "
+    "(location, days open, tags) and its REQUIREMENTS section.\n"
+    "Rules: (1) Prefer the TOP lanes named in the profile - forward-"
+    "deployed, applied AI/ML, research engineer, ML infra / inference / GPU "
+    "performance, LLM evals / agents - over everything else. (2) GPU/CUDA "
+    "work and LLM serving are STRENGTHS, not gaps. (3) Rank DOWN postings "
+    "whose requirements he fails: a required PhD, 3+ years in a specific "
+    "domain he lacks, active clearance, heavy Kubernetes/Terraform or "
+    "C++/Rust systems cores. (4) Explicit new-grad / early-career / "
+    "'learning potential over years' language is a strong plus. "
+    "(5) Never reward a posting for impressive company boilerplate.\n"
+    "Return the posting NUMBERS ordered BEST-FIT FIRST.\n"
     # guided_json is best-effort (older vLLM 400s it and retries unguided), so
     # the prompt itself must demand the exact shape - the job-swarm db5375b
     # lesson: without this the unguided retry answers in prose and parses to
@@ -1819,11 +3551,16 @@ _RERANK_SYSTEM_PROMPT = (
 async def _rank_window(items: list, expertise: str) -> list:
     """One window: returns a 0-based permutation (best-first) of len(items),
     or [] on failure (caller keeps the incoming order)."""
+    # 2026-09-28: ~600 chars of the REQUIREMENTS section plus an
+    # eligibility header, instead of the first 220 chars (company
+    # boilerplate - "PhD, MD, JD required" and "As a Research Intern" were
+    # invisible to the model).
     listing = "\n".join(
-        f"{i + 1}. {(it.get('title') or '').strip()[:90]} :: "
-        f"{(it.get('excerpt') or '').strip()[:220]}"
+        f"{i + 1}. {(it.get('title') or '').strip()[:90]}"
+        + (f" [{it['elig']}]" if it.get("elig") else "")
+        + f" :: {(it.get('excerpt') or '').strip()[:620]}"
         for i, it in enumerate(items))
-    user = (f"CANDIDATE EXPERTISE MATRIX:\n{expertise}\n\n"
+    user = (f"CANDIDATE PROFILE:\n{expertise}\n\n"
             f"POSTINGS (rank these {len(items)} best-fit first):\n{listing}")
     raw = await query_vllm(_RERANK_SYSTEM_PROMPT, user, max_tokens=200,
                            schema=_RERANK_SCHEMA)
@@ -2094,82 +3831,26 @@ def _fmtlist(xs, nd: int = 3) -> str:
     return str(xs)
 
 
-# Target geography (Liam, 2026-07-05): US/Canada, Europe, Australia/NZ.
-# Allow wins over block (multi-city rows count if ANY site qualifies);
-# locations that match neither list pass through - better to show an
-# ambiguous "2 Locations" row than to hide a real US role.
-_GEO_ALLOW = re.compile(
-    r"\b(united states|usa|u\.s\.|remote|canada|toronto|vancouver|montreal|"
-    r"australia|sydney|melbourne|brisbane|new zealand|auckland|"
-    r"united kingdom|uk|england|london|scotland|ireland|dublin|"
-    r"germany|berlin|munich|france|paris|netherlands|amsterdam|"
-    r"switzerland|zurich|zug|geneva|sweden|stockholm|denmark|copenhagen|"
-    r"norway|oslo|finland|helsinki|spain|madrid|barcelona|italy|milan|rome|"
-    r"austria|vienna|belgium|brussels|poland|warsaw|portugal|lisbon|"
-    r"czech|prague|luxembourg|europe)\b", re.I)
-_GEO_BLOCK = re.compile(
-    r"\b(india|hyderabad|bangalore|bengaluru|mumbai|pune|chennai|gurgaon|"
-    r"gurugram|noida|delhi|hong kong|singapore|japan|tokyo|osaka|china|"
-    r"shanghai|beijing|shenzhen|hangzhou|korea|seoul|taiwan|taipei|"
-    r"dubai|abu dhabi|uae|saudi|qatar|israel|tel aviv|brazil|sao paulo|"
-    r"mexico|argentina|colombia|chile|philippines|manila|indonesia|jakarta|"
-    r"vietnam|hanoi|thailand|bangkok|malaysia|kuala lumpur|nigeria|lagos|"
-    r"kenya|nairobi|south africa|egypt|cairo|turkey|istanbul)\b", re.I)
+# Target geography (Liam, 2026-09-28, BINDING): US + US-remote ONLY.
+# The 2026-07-05 block-list with a lenient default (anything not on the
+# block list counted as US-tier - Basel, Limerick, Gift City, Florianopolis,
+# "Remoto" all leaked into the top-12) and the Europe/CA/AU allow-list are
+# gone. Detection is POSITIVE (_us_location, RANK FIXES section): a US
+# place, "United States"/USA/US, a US state or major US city, "Remote (US)",
+# or - for a bare-remote/unknown location - strict US-only language in the
+# body. Unknown is excluded. These wrappers keep the old call sites
+# (discovery_engine.build_universe takes a geo_ok(loc) callable).
 
 
-def _geo_ok(loc) -> bool:
-    if not loc:
-        return True
-    s = str(loc)
-    if _GEO_ALLOW.search(s):
-        return True
-    return not _GEO_BLOCK.search(s)
+def _geo_ok(loc, text: str = "", title: str = "") -> bool:
+    return _us_location(loc, title, text)[0]
 
 
-# US preference (Liam, 2026-07-08): I'll take roles in the other allowed
-# regions, but US ones should rank higher and non-US ones should clear a
-# higher bar to surface at all. Two levers: _score_posting multiplies non-US
-# roles by _NON_US_SCORE_MULT (ranking), and _geo_display_ok holds them to
-# _NON_US_MIN_ALIGN before they earn a scarce queue/apply slot (appearance).
-_NON_US_SCORE_MULT = float(os.environ.get("JOB_SWARM_NON_US_SCORE_MULT", "0.80"))
-_NON_US_MIN_ALIGN = float(os.environ.get("JOB_SWARM_NON_US_MIN_ALIGN", "0.55"))
-# US/remote tokens read as US-tier; the rest of the allow-list (Canada,
-# Europe, AU/NZ) is explicitly non-US. Everything matching neither list is
-# ambiguous and stays US-tier - the same lenient bias _geo_ok already takes.
-_US_TIER = re.compile(r"\b(united states|usa|u\.s\.|u\.s|remote)\b", re.I)
-_NON_US_ALLOW = re.compile(
-    r"\b(canada|toronto|vancouver|montreal|"
-    r"australia|sydney|melbourne|brisbane|new zealand|auckland|"
-    r"united kingdom|uk|england|london|scotland|ireland|dublin|"
-    r"germany|berlin|munich|france|paris|netherlands|amsterdam|"
-    r"switzerland|zurich|zug|geneva|sweden|stockholm|denmark|copenhagen|"
-    r"norway|oslo|finland|helsinki|spain|madrid|barcelona|italy|milan|rome|"
-    r"austria|vienna|belgium|brussels|poland|warsaw|portugal|lisbon|"
-    r"czech|prague|luxembourg|europe)\b", re.I)
-
-
-def _is_us_tier(loc) -> bool:
-    """US or remote -> US-tier (normal bar). An explicitly non-US allowed
-    region -> non-US (strict bar). Unknown/ambiguous -> US-tier, matching
-    _geo_ok's 'better to show an ambiguous US row' bias."""
-    if not loc:
-        return True
-    s = str(loc)
-    if _US_TIER.search(s):
-        return True
-    if _NON_US_ALLOW.search(s):
-        return False
-    return True
-
-
-def _geo_display_ok(loc, align) -> bool:
-    """Region gate for what SURFACES to the human. US-tier roles use the
-    normal bar; non-US allowed roles must also clear _NON_US_MIN_ALIGN."""
-    if not _geo_ok(loc):
-        return False
-    if _is_us_tier(loc):
-        return True
-    return (align or 0.0) >= _NON_US_MIN_ALIGN
+def _geo_display_ok(loc, align=None) -> bool:
+    """Location-only re-check for rendered rows. Rows that passed the pool
+    gate on BODY evidence (bare 'Remote' + 'must be US-based') carry
+    geo_ok=True and skip this; see compile_review."""
+    return _geo_ok(loc)
 
 
 def _abbr_money(x) -> str:
@@ -2256,7 +3937,8 @@ async def compile_review(state: JobSwarmState):
         "",
         "The swarm researched, scored, and drafted overnight. You review, edit, "
         "and **send from your own email** - plain text, Tue-Thu 9-11am recipient "
-        "time, no links in a first email.",
+        "time, no links in a first *outreach email* (portal free-text boxes are "
+        "the exception - a GitHub link is fine there).",
         "",
         "**The morning order:** apply direct first, Day-1 postings first "
         "(recruiter review concentrates in the first 24-48h; late "
@@ -2310,7 +3992,7 @@ async def compile_review(state: JobSwarmState):
     # expected yield (audit 2026-07-05): follow-ups, then direct openings
     # (the strongest channel), then memos.
     memo_q_lines = [
-        f"## Tonight's memo drafts ({len(memos)}) - "
+        f"## Tonight's contacts ({len(memos)}) - "
         "what they're stuck on, and your angle", "",
     ]
 
@@ -2345,29 +4027,10 @@ async def compile_review(state: JobSwarmState):
              "threshold to gather calibration data. Send only if the dossier "
              "convinces you on its merits.", ""]
             if memo.get("chosen_by") == "explore" else [])
-        lint_note = (
-            [f"> **NOT SENDABLE AS WRITTEN** - {'; '.join(memo['lint'])}. "
-             "Fix every flagged item before this leaves your outbox.", ""]
-            if memo.get("lint") else [])
-        crit = memo.get("critic") or {}
-        critic_note = []
-        if crit.get("verdict") == "kill":
-            critic_note = [
-                "> **CROSS-MODEL CRITIC: KILL** "
-                f"({crit.get('model', '?')}) - the drafter and an independent "
-                "model DISAGREE about this memo. Issues raised: "
-                + "; ".join(crit.get("issues") or ["unspecified"])
-                + ". Read the evidence trail yourself before deciding.", ""]
-        elif crit.get("verdict") == "promote" and VLLM_CRITIC_URL:
-            critic_note = [
-                f"> Cross-model critic ({crit.get('model', '?')}): promoted - "
-                "an independent model family found no grounds to kill it.", ""]
         dossier = "\n".join([
             f"# {memo['organization']}",
             "",
             *explore_note,
-            *lint_note,
-            *critic_note,
             f"**Alignment (LLM audit):** {_fmt(memo.get('alignment_score'))}   ",
             f"**Prescore (quant filter):** {_fmt(org.get('prescore'))}   ",
             f"**Evidence volume:** {org.get('n_docs')} doc(s) in corpus",
@@ -2390,29 +4053,30 @@ async def compile_review(state: JobSwarmState):
             *_warm_path_lines(warm_paths.get(memo["organization"])),
             *_ghost_role_lines(org.get("predicted_role"), org.get("hiring_accel"),
                                org.get("hiring_hawkes")),
-            "## DRAFT memo - edit before sending; verify every technical claim yourself",
+            "## Your closest work to theirs",
+            "*(ranked by domain overlap with their public output - the top one "
+            "is the story to lead with.)*",
             "",
-            f"**Subject:** {memo['subject']}",
+            *(["- (no proof points in profile/)"] if not memo.get("proof_points")
+              else [f"- **{pp.get('claim', '')}** - {pp.get('evidence', '')}"
+                    for pp in memo.get("proof_points", [])]),
             "",
-            "```",
-            memo["body"],
-            "```",
-            "",
-            "> Send manually from your own address. After sending, mark "
-            f"**sent** for `{memo['org_key']}` in the outreach tracker - or "
-            "just say it in a check-in (\"emailed "
-            f"{memo['organization']}\") and it's recorded for you.",
+            "> No draft: you write the email. The bottleneck above is what to "
+            "open on, the angle is what you bring, and these are the projects "
+            "closest to their domain. After sending, mark **sent** for "
+            f"`{memo['org_key']}` in the outreach tracker - or just say it in "
+            f"a check-in (\"emailed {memo['organization']}\") and it's "
+            "recorded for you.",
         ])
         with open(os.path.join(out_dir, dossier_name), "w") as f:
             f.write(dossier)
         explore_tag = (" · exploration pick" if memo.get("chosen_by") == "explore"
                        else "")
-        lint_tag = (" · NEEDS EDIT" if memo.get("lint") else "")
         memo_q_lines += [
             f"{i}. **{memo['organization'][:60]}** - align "
             f"{_fmt(memo.get('alignment_score'))} · prescore "
-            f"{_fmt(org.get('prescore'))}{explore_tag}{lint_tag} - "
-            f"[dossier + draft]({dossier_name})",
+            f"{_fmt(org.get('prescore'))}{explore_tag} - "
+            f"[contact + dossier]({dossier_name})",
             f"   - *Stuck on:* {' '.join(str(audit.get('bottleneck_diagnosis', 'n/a')).split())}",
             f"   - *Your angle:* {' '.join(str(audit.get('intervention_vector', 'n/a')).split())}",
             "",
@@ -2439,30 +4103,58 @@ async def compile_review(state: JobSwarmState):
     profile_vec = loaded_pf["embedding"]
     pf_facets = loaded_pf.get("facets")
     conn = swarm_db.connect()
-    postings = swarm_db.recent_docs_by_source(
-        conn, ("ats_jobs", "remoteok", "usajobs"), days=10)
+    # Liveness (2026-09-28): only postings seen in their board's latest
+    # successful fetch (~36h), not anything seen in the last 10 days.
+    postings, n_stale = _live_postings(conn, ("ats_jobs", "remoteok", "usajobs"))
     keep = _posting_filter(conn)
     postings = [p for p in postings if keep(p)]
-    # Posting text for the hard-constraint gate (recent_docs_by_source omits
-    # text). One batched read keyed by doc_id.
+    # Posting text for the gates (recent_docs_by_source omits text). One
+    # batched read keyed by doc_id.
     ptext = {}
     if postings:
         pqm = ",".join("?" for _ in postings)
         ptext = {r["doc_id"]: r["text"] for r in conn.execute(
             f"SELECT doc_id, text FROM docs WHERE doc_id IN ({pqm})",
             [p.get("doc_id") for p in postings])}
+    # Hard gates BEFORE scoring / top-30 / re-rank (RANK FIXES section):
+    # US-only, seniority / intern / recruiter / sales / bench / >=5 yrs,
+    # lane narrowing, programs -> weekly digest, > 45d -> out of the daily
+    # lane, org GHOST-RISK tagged (x0.7 in _score_posting).
+    tboards = _load_target_boards()
+    ghost_stats = _org_ghost_stats(conn)
+    _n_pool = len(postings)
+    postings, live_programs, long_open, gate_stats = _gate_pool(
+        postings, ptext, ghost_stats, tboards)
+    gate_line = _funnel_line("direct openings", _n_pool, gate_stats, n_stale)
+    print(gate_line)
+    if not tboards["present"]:
+        print(f"[Gate] {_target_boards_path()} absent - built-in lane fallbacks")
     taste_mat = trajectory_engine.taste_vectors(conn)
+    lane_mat, lane_open = _load_universe_lanes(conn)
     for p in postings:
         p["align"] = trajectory_engine.alignment_score(p["embedding"], profile_vec, pf_facets)
-        hc_mult, hc_reasons = _hard_constraints(
-            ptext.get(p.get("doc_id"), ""), p.get("title"))
+    _stretch_align(postings)
+    for p in postings:
+        _dtext = ptext.get(p.get("doc_id"), "")
+        if len((_dtext or "").strip()) < 200:
+            # Title-only doc: gates pass vacuously, align is title-cosine
+            # noise - flag for the card + mild demote in _score_posting.
+            p.setdefault("extra", {})["desc_unfetched"] = True
+        hc_mult, hc_reasons = _hard_constraints(_dtext, p.get("title"))
         if hc_reasons:
             p.setdefault("extra", {})["hard_constraints"] = hc_reasons
+        sub_mult, sub_reasons = _substance_penalty(_dtext, p.get("title"))
+        if sub_reasons:
+            p.setdefault("extra", {})["substance_gap"] = sub_reasons
         taste = trajectory_engine.taste_boost(p["embedding"], taste_mat)
         if taste > 1.0:
             p.setdefault("extra", {})["taste"] = round(taste, 3)
+        lane_mult = _lane_openness_mult(p["embedding"], lane_mat, lane_open)
+        if lane_mult != 1.0:
+            p.setdefault("extra", {})["lane_openness"] = round(lane_mult, 3)
         p["score"] = (_score_posting(p) * _lca_demand_boost(conn, p["org_key"])
-                      * hc_mult * taste)
+                      * hc_mult * sub_mult * taste * lane_mult
+                      * _freshness_mult(p.get("days_open")))
     postings.sort(key=lambda p: p["score"], reverse=True)
 
     # Listwise re-rank of the top slice (LLM reasons about fit across postings;
@@ -2473,16 +4165,39 @@ async def compile_review(state: JobSwarmState):
     if len(postings) >= 4:
         head = postings[:_RERANK_N]
         for p in head:
-            p["excerpt"] = _posting_excerpt(ptext.get(p.get("doc_id")) or "",
-                                            p.get("title"))
+            ex = p.get("extra") or {}
+            p["excerpt"] = _requirements_excerpt(
+                ptext.get(p.get("doc_id")) or "", p.get("title"))
+            p["elig"] = " · ".join(x for x in (
+                ex.get("location"), f"{int(p.get('days_open') or 0)}d open",
+                ex.get("stretch"),
+                "; ".join(ex.get("hard_constraints") or []) or None,
+                "GHOST-RISK org" if ex.get("ghost_risk") else None) if x)
         try:
-            expertise_rr = "\n".join(
-                f"- {s}" for s in loaded_pf["profile"].get("expertise_matrix") or [])
-            reranked = await _rerank_postings(head, expertise_rr)
-            postings = reranked + postings[_RERANK_N:]
-            print(f"[Rerank] listwise re-rank applied to top {len(head)} postings")
+            persona_rr = _candidate_persona(loaded_pf.get("profile"))
+            head_in = list(head)                 # deterministic order, pre-LLM
+            reranked = await _rerank_postings(head, persona_rr)
+            if _RERANK_MODE == "blend":
+                # legacy: the LLM order moves a score by at most +/-_RERANK_WEIGHT
+                _blend_rerank(reranked)
+                postings.sort(key=lambda p: p["score"], reverse=True)
+                print(f"[Rerank] listwise re-rank blended into top {len(head)} "
+                      f"scores (weight ±{_RERANK_WEIGHT:.2f})")
+            else:
+                # rank fusion; scores re-dealt so Score stays monotone in order
+                fused = _fuse_rerank(head_in, reranked)
+                postings = fused + postings[len(head_in):]
+                print(f"[Rerank] listwise re-rank fused into top {len(head)} "
+                      f"(rank fusion a={_RERANK_FUSE_A:.2f})")
         except Exception as e:
             print(f"[Rerank] skipped (kept deterministic order): {e}")
+
+    # Collapse cross-posted duplicates and cap per-org BEFORE slicing the slate
+    # (2026-07-13 audit) so one org's region-fanned role can't fill the queue.
+    _pre_dedupe = len(postings)
+    postings = _dedupe_postings(postings)
+    if _pre_dedupe != len(postings):
+        print(f"[Dedup] direct-openings {_pre_dedupe} -> {len(postings)} postings")
 
     # Card enrichment (2026-07-06 review: "i have no idea what the company
     # is" / "shouldnt it explain the role?"): org display names, a plain-text
@@ -2492,6 +4207,12 @@ async def compile_review(state: JobSwarmState):
     exp_names = (loaded_pf["profile"].get("_facet_labels")
                  or loaded_pf["profile"].get("expertise_matrix") or [])
     top_p = postings[:30]
+    # Distinctive-facet background: the mean facet similarity across tonight's
+    # top postings, so _facet_matches surfaces what sets each role apart rather
+    # than the candidate's generic infra facets that match everything (2026-07-12).
+    facet_bg = _facet_background(
+        [p.get("embedding") for p in top_p if p.get("embedding") is not None],
+        pf_facets)
     name_by_org, text_by_doc = {}, {}
     if top_p:
         qm = ",".join("?" for _ in top_p)
@@ -2503,7 +4224,7 @@ async def compile_review(state: JobSwarmState):
             [p.get("doc_id") for p in top_p])}
 
     open_rows = []           # computed once, rendered twice (queue + intel)
-    for p in postings[:30]:
+    for rank_i, p in enumerate(postings[:30], 1):
         ex = p.get("extra", {})
         days_open = int(p.get("days_open") or 0)
         gflags = set(ex.get("ghost_flags") or [])
@@ -2522,18 +4243,60 @@ async def compile_review(state: JobSwarmState):
             open_tag += f" REPOST×{reposts}" if reposts > 1 else " REPOST"
             if ex.get("salary_up"):
                 open_tag += " SALARY-RAISED"
-        if gflags:
+        # GHOST (= no queue slot; both skip sites match the tag string) only
+        # on the strong tells - evergreen title / PERM boilerplate. The soft
+        # heuristics stay VISIBLE as advisory tags but keep their queue slot
+        # (scoring already down-weights them ×0.9/×0.8; the _ghost_flags
+        # docstring promises "nothing is silently dropped"): wide_salary_band
+        # alone buried a 0.93-align day-1 posting (AfterQuery 2026-08-28 -
+        # startup pay-for-seniority bands routinely exceed the 50% spread).
+        if gflags & {"evergreen_title", "perm_language"}:
             open_tag += " GHOST"
+        else:
+            if "wide_salary_band" in gflags:
+                open_tag += " WIDE-BAND"
+            if "unmaintained_45d" in gflags:
+                open_tag += " UNMAINTAINED"
+        if ex.get("ghost_risk"):
+            # org-level: most of this org's postings sit open > 60 days
+            # without closing (see _org_ghost_stats) - scored x0.7, kept.
+            _gr = ex["ghost_risk"]
+            open_tag += (f" GHOST-RISK({int(100 * _gr.get('long_share', 0))}% "
+                         f"of {_gr.get('n')} open>60d)")
+        if ex.get("stretch"):
+            open_tag += f" {ex['stretch']}"
         if ex.get("clearance_sponsor"):
             open_tag += " CLEARANCE-PATH"
         if ex.get("hard_constraints"):
             open_tag += " HARD-REQ(" + "; ".join(ex["hard_constraints"]) + ")"
+        if ex.get("substance_gap"):
+            open_tag += " GAP(" + "; ".join(ex["substance_gap"]) + ")"
+        if ex.get("desc_unfetched"):
+            # Honest-uncertainty tag: the swarm never saw this posting's
+            # requirements - read them yourself before trusting the score.
+            open_tag += " REQS-UNSEEN"
+        if _WETLAB_RE.search(p.get("title") or ""):
+            open_tag += " WET-LAB"
+        if ex.get("provider") == "usajobs":
+            open_tag += " FEDERAL"
+        if _PRIORITY_LANE_RE.search(p.get("title") or ""):
+            open_tag += " PRIORITY-LANE"
+        if ex.get("lane"):
+            open_tag += f" LANE:{ex['lane']}"
+        if _OFF_TARGET_TITLE_RE.search(p.get("title") or ""):
+            open_tag += " OFF-TARGET"
         if ex.get("taste"):
             # taste_boost > 1: close to a role you liked (or to your own
             # why-note) - the visible receipt that liking a card did something
             open_tag += " YOUR-STYLE"
         title = (p["title"] or "").strip()
-        if _SENIOR_RE.search(p["title"] or ""):
+        # Label prefix mirrors the scoring branch (intern first): an internship
+        # is tagged INTERN:, not SENIOR: (2026-07-13 audit fixed the mislabel).
+        if _INTERN_RE.search(p["title"] or ""):
+            title = "INTERN: " + title
+        elif _EARLY_RE.search(p["title"] or ""):
+            pass  # early-career: boosted in scoring, no warning prefix
+        elif _SENIOR_RE.search(p["title"] or ""):
             title = "SENIOR: " + title
         comp = ex.get("salary")
         comp_short = comp
@@ -2542,6 +4305,8 @@ async def compile_review(state: JobSwarmState):
             comp = f"~${prior[0]:,.0f} (H-1B median, n={prior[1]})" if prior else "-"
             comp_short = f"~${prior[0] / 1000:,.0f}K est." if prior else "-"
         open_rows.append({
+            "rank": rank_i, "score_pre": p.get("score_pre_rerank"),
+            "rerank_pos": p.get("rerank_pos"), "geo_ok": True,
             "score": p["score"], "align": p["align"], "title": title,
             "tag": open_tag, "loc": ex.get("location") or "-",
             "comp": comp, "comp_short": comp_short,
@@ -2551,65 +4316,121 @@ async def compile_review(state: JobSwarmState):
             "org": name_by_org.get(p["org_key"]) or p["org_key"],
             "excerpt": _posting_excerpt(
                 text_by_doc.get(p.get("doc_id")) or "", title),
-            "fit": _facet_matches(p.get("embedding"), pf_facets, exp_names),
+            "fit": _facet_matches(p.get("embedding"), pf_facets, exp_names,
+                                  bg=facet_bg),
         })
 
-    skip_tags = ("EVERGREEN", "GHOST")   # flagged as skips - no queue slot
+    # Weekly programs digest (Mondays, or when the file is > 7 days old):
+    # fellowships / residencies / short contracts never take a daily slot.
+    try:
+        _porgs = list({p["org_key"] for p in live_programs + long_open})
+        _pnames = {}
+        if _porgs:
+            _pq = ",".join("?" for _ in _porgs)
+            _pnames = {r["org_key"]: r["display_name"] for r in conn.execute(
+                f"SELECT org_key, display_name FROM orgs WHERE org_key IN ({_pq})",
+                _porgs)}
+        weekly_path = _write_programs_weekly(
+            REPORTS_DIR, live_programs, long_open, tboards, _pnames)
+        if weekly_path:
+            print(f"[Programs] weekly digest -> {weekly_path} "
+                  f"({len(live_programs)} live program postings)")
+        # The dashboard sync copies only dated run dirs, so every run carries
+        # a copy of the current digest next to REVIEW_QUEUE.md.
+        _root_digest = os.path.join(REPORTS_DIR, "PROGRAMS_WEEKLY.md")
+        if os.path.exists(_root_digest):
+            shutil.copy2(_root_digest, os.path.join(out_dir, "PROGRAMS_WEEKLY.md"))
+    except Exception as e:      # noqa: BLE001 - digest is best-effort
+        print(f"WARN [Programs] weekly digest skipped: {e}")
+    # Skip tags matched as whole tokens: "GHOST" (strong per-posting tells)
+    # must not also catch the advisory org-level "GHOST-RISK(...)" tag.
+    # Geography is already enforced on the pool (US-only, _posting_gate);
+    # rows carry geo_ok=True because a bare-"Remote" row may have passed on
+    # BODY evidence that a location-only re-check can't see.
     queue_rows = [r for r in open_rows
-                  if not any(t in r["tag"] for t in skip_tags)
-                  and _geo_display_ok(r["loc"], r["align"])][:12]
+                  if not _SKIP_TAG_RE.search(r["tag"])
+                  and (r.get("geo_ok") or _geo_display_ok(r["loc"]))][:12]
     # assembled now, appended to the queue AFTER the digest: memos (email
     # someone) are the primary channel, applications come second
     open_q_lines: list = []
     if queue_rows:
         open_q_lines += [
             "", f"## Direct openings - top {len(queue_rows)}, "
-            "your geography only (US/CA · Europe · AU/NZ)", "",
-            "*Straight from company ATS boards - fresher than aggregators, "
-            "though some are also cross-posted elsewhere. Everything filtered "
-            "out (other regions, EVERGREEN/GHOST) is in "
-            "[INTEL.md](INTEL.md).*", "",
-            "| Score | Role | Open | Where | Comp | Apply |",
-            "|-------|------|------|-------|------|-------|",
+            "US + US-remote only", "",
+            "*Straight from company ATS boards, seen in each board's latest "
+            "fetch. Hard-filtered before ranking: non-US, senior/manager, "
+            "intern, recruiter, sales, bench, 5+ years, > "
+            f"{int(_LONG_OPEN_EXCLUDE_DAYS)} days old. Fellowships/residencies "
+            "go to the weekly [programs digest](PROGRAMS_WEEKLY.md). "
+            + ("Score already includes the LLM re-rank (±"
+               f"{int(_RERANK_WEIGHT * 100)}%), so rows are in score order; "
+               if _RERANK_MODE == "blend" else
+               "The top rows are ordered by rank fusion of the score and the "
+               f"LLM re-rank (LLM weight {_RERANK_FUSE_A:.0%}); scores are "
+               "re-dealt so rows stay in score order; ") +
+            "the funnel is in [INTEL.md](INTEL.md).*", "",
+            "| # | Score | Role | Open | Where | Comp | Apply |",
+            "|---|-------|------|------|-------|------|-------|",
         ]
-        for r in queue_rows:
+        for qi, r in enumerate(queue_rows, 1):
             open_q_lines.append(
-                f"| {_fmt(r['score'])} | **{r['org']}** — {r['title']} | "
+                f"| {qi} | {_fmt(r['score'])} | **{r['org']}** — {r['title']} | "
                 f"{r['tag']} | {_loc_short(r['loc'])} | {r['comp_short']} | "
                 f"[{r['provider']}]({r['url']}) |")
+        if live_programs:
+            open_q_lines += [
+                "", f"*{len(live_programs)} live fellowship/residency/contract "
+                "posting(s) held for the weekly "
+                "[programs digest](PROGRAMS_WEEKLY.md).*"]
     else:
         open_q_lines += [
             "", "## Direct openings", "",
-            "_Nothing in your geography worth a slot tonight - the unfiltered "
-            "table is in [INTEL.md](INTEL.md)._",
+            "_Nothing US-based cleared the gates tonight - the funnel and "
+            "the full table are in [INTEL.md](INTEL.md)._",
         ]
 
+    intel_lines += ["", "## Direct openings - gate funnel", "", gate_line,
+                    ""]
     intel_lines += [
         "", "## Direct openings - full table", "",
         "Score = fit × repost-forensics × ghost-flags × clearance × seniority "
-        "× H-1B demand. Tags: LONG-OPEN = 45+ days but still maintained "
+        "× H-1B demand × freshness decay. Tags: LONG-OPEN = 45+ days but "
+        "still maintained "
         "(ambiguous: could be hard-to-fill, could be drifting toward ghost - "
-        "age is displayed, not scored). REPOST = pulled and re-listed with "
+        "and decayed hard by the freshness term). REPOST = pulled and re-listed with "
         "changes (failed to fill; SALARY-RAISED = they raised the offer - "
         "apply immediately). EVERGREEN = perpetual pipeline ad (skip). CHURN = "
         "re-listed after a long gap (the last hire left - research the "
-        "employer). GHOST = suspect posting (wide salary band / evergreen "
-        "title / unmaintained / PERM visa-compliance ad). CLEARANCE-PATH = "
+        "employer). GHOST = suspect posting (evergreen "
+        "title / PERM visa-compliance ad - skipped). WIDE-BAND = salary "
+        "spread >50% (advisory; common at startups). UNMAINTAINED = no "
+        "content update in 45+ days (advisory). CLEARANCE-PATH = "
         "employer sponsors a first security clearance (US-citizen edge: far "
         "fewer applicants, $10-45k premium once cleared). SENIOR = "
-        "senior-flagged title. Posting age is shown but NOT scored - old "
-        "postings skew ghost (2026 evidence).",
+        "senior-flagged title. REQS-UNSEEN = the posting's full text was "
+        "never fetched (title-only doc): the fit score and every "
+        "requirements gate ran blind - open the ad and read it before "
+        "trusting the rank. WET-LAB = bench-primary title, demoted by "
+        "stated preference (computational roles only; the bench years "
+        "still COUNT toward lab-experience reqs on computational roles). "
+        "Posting age decays the score toward a floor (never a boost - old "
+        "postings skew ghost, 2026 evidence). Fit is the slate percentile "
+        "of profile alignment, not a raw cosine.",
         "",
-        "| Score | Fit | Role | Open | Location | Comp | Apply |",
-        "|-------|-----|------|------|----------|------|-------|",
+        "Score includes the re-rank blend; Pre = score before it, LLM# = "
+        "the re-rank's own position.",
+        "",
+        "| # | Score | Pre | LLM# | Fit | Role | Open | Location | Comp | Apply |",
+        "|---|-------|-----|------|-----|------|------|----------|------|-------|",
     ]
     for r in open_rows:
         intel_lines.append(
-            f"| {r['score']:.3f} | {r['align']:.3f} | {r['title']} | "
+            f"| {r['rank']} | {r['score']:.3f} | {_fmt(r.get('score_pre'), 3)} | "
+            f"{r.get('rerank_pos') or '-'} | {r['align']:.3f} | {r['title']} | "
             f"{r['tag']} | {r['loc']} | {r['comp']} | "
             f"[{r['provider']}]({r['url']}) |")
     if not open_rows:
-        intel_lines.append("_No live postings seen in the last 10 days._")
+        intel_lines.append("_No live postings cleared the gates tonight._")
 
     # ---- Fresh capital: Form D raises this week - hiring in 30-90 days -----
     raises = swarm_db.recent_docs_by_source(conn, ("formd",), days=8)
@@ -2964,12 +4785,9 @@ async def compile_review(state: JobSwarmState):
                 f"align={a.get('align', 0):.3f} · open {int(a.get('days_open') or 0)}d · "
                 f"{a.get('location') or '-'} · "
                 f"{a.get('salary') or 'salary undisclosed'} · [posting]({a['url']})", "",
-                "**Application note (edit, then send):**", "", "```",
+                "**Application note (edit, then paste into the portal):**", "", "```",
                 a.get("note", ""), "```", "",
             ]
-            if a.get("cover_letter"):
-                app_lines += ["**Cover letter (for portals that want one):**",
-                              "", "```", a["cover_letter"], "```", ""]
             app_lines += [
                 "**Resume bullets rewritten for this posting:**",
             ]
@@ -3013,28 +4831,22 @@ async def compile_review(state: JobSwarmState):
         audit = audits.get(memo["org_key"], {})
         leads = [ld["name"] for ld in (tech_leads.get(memo["organization"]) or [])]
         summary = " ".join(str(audit.get("bottleneck_diagnosis", "")).split())
-        if memo.get("lint"):
-            summary = f"NEEDS EDIT ({'; '.join(memo['lint'])}) - {summary}"
         items.append({
             "id": f"memo:{memo['org_key']}", "kind": "email",
             "lane": "warm", "artifact_depth": "none",
-            "critic": memo.get("critic"),
             "org_key": memo["org_key"], "org": memo["organization"],
             "title": f"Email {memo['organization']}",
-            "lint": memo.get("lint") or [],
             "summary": summary,
             "angle": " ".join(str(audit.get("intervention_vector", "")).split()),
             "contacts": memo.get("contacts") or {}, "people": leads,
             "align": memo.get("alignment_score"), "prescore": org.get("prescore"),
             "regime": org.get("regime"),
             "explore": memo.get("chosen_by") == "explore",
-            "subject": memo.get("subject"),
-            "draft": memo.get("body"),
             "dossier": f"{i:02d}_{memo['org_key'][:40]}.md",
         })
     for r in open_rows:
-        if any(t in r["tag"] for t in ("EVERGREEN", "GHOST")) \
-                or not _geo_display_ok(r["loc"], r["align"]):
+        if _SKIP_TAG_RE.search(r["tag"]) \
+                or not (r.get("geo_ok") or _geo_display_ok(r["loc"])):
             continue
         a = app_by_url.get(r["url"])
         items.append({
@@ -3049,13 +4861,13 @@ async def compile_review(state: JobSwarmState):
             "angle": r.get("fit") or None,
             "url": r["url"], "provider": r["provider"],
             "score": round(float(r["score"]), 3),
+            "rank": r.get("rank"),
             # full posting text rides the card so the dashboard's tailored-
             # resume button has the real requirements to work from (Workday etc.
             # are JS-rendered, so a live fetch from the dashboard host would come back empty)
             "posting_text": (text_by_doc.get(r.get("doc_id")) or "")[:6000] or None,
             "draft": a.get("note") if a else None,
             "app": ({"note": a.get("note"),
-                     "cover_letter": a.get("cover_letter"),
                      "bullets": a.get("resume_bullets"),
                      "topics": a.get("likely_interview_topics"),
                      "gaps": a.get("keywords_missing")} if a else None),
@@ -3183,6 +4995,14 @@ async def compile_review(state: JobSwarmState):
         import discovery_engine
         conn_u = swarm_db.connect()
         lanes = discovery_engine.build_universe(conn_u, profile_vec, _geo_ok)
+        if lanes:
+            # Persist centroid+openness so tomorrow's scoring can reward
+            # junior-open lanes (this node runs AFTER scoring - the term
+            # always reads the previous night's map; lanes are stable).
+            swarm_db.set_meta(conn_u, "universe_lanes", json.dumps(
+                [{"centroid": ln["centroid"], "openness": ln["openness"]}
+                 for ln in lanes]))
+            conn_u.commit()
         conn_u.close()
         if lanes:
             names = {}

@@ -76,10 +76,60 @@
     "developer advocate",
     "evangelist",
     "forward deployed",
-    "forward-deployed"
+    "forward-deployed",
+    "engineer",
+    "developer",
+    "trader",
+    "trading",
+    "software",
+    "platform",
+    "infrastructure",
+    "scientist",
+    "technical staff",
+    "computational",
+    "deployment strat"
   ],
-  "ats_probe_per_night": 120,
-  "ats_max_per_board": 40,
+  "_ats_cap_comment": "2026-09-28: per-board cap 40 -> 150, applied AFTER ranking title-relevant postings by lane priority (target role / early-career / US first; senior, intern, recruiter, sales, wet-lab, 5+yr demoted) then publish date. Liveness (last_seen_at) is refreshed for every posting a board serves, capped or not. Discovery: 3 slug candidates x greenhouse/ashby/lever; orgs known only from low-yield registry sources are not probed; transient probe errors are retried next night instead of cached as a 90-day miss. Curated boards: target_boards.json next to the code (override: ats_target_boards_path or env JOB_SWARM_TARGET_BOARDS); its drop[] boards and ats_extra_drop entries get status 'dropped' and are never polled.",
+  "ats_probe_per_night": 80,
+  "ats_probe_providers": [
+    "greenhouse",
+    "ashby",
+    "lever"
+  ],
+  "ats_probe_slug_candidates": 3,
+  "ats_probe_timeout_s": 20,
+  "ats_probe_skip_sources": [
+    "sos_co",
+    "sos_ny",
+    "nih",
+    "arxiv",
+    "formd",
+    "clinicaltrials",
+    "ct_event",
+    "warn",
+    "usaspending",
+    "tenk",
+    "usajobs"
+  ],
+  "ats_max_per_board": 150,
+  "ats_fetch_timeout_s": 180,
+  "ats_extra_drop": [
+    "workday:takeda:wd3:External"
+  ],
+  "_ats_probe_block_comment": "Org keys never slug-probed: curated-out trading desks / pharma whose seed boards went 'dead' (the dead-board re-probe would otherwise look for a new board). Curated drop[] org_keys are blocked automatically.",
+  "ats_probe_block_orgs": [
+    "drw",
+    "radixtrading",
+    "xtxmarkets",
+    "sig",
+    "chicagotradingcompany",
+    "headlandstech",
+    "gresearch",
+    "fiverings",
+    "takeda",
+    "pdtpartners",
+    "10xgenomics"
+  ],
   "formd_lookback_days": 4,
   "formd_max_filings": 250,
   "usaspending_pages": 1,
@@ -224,5 +274,17 @@
   "backfill_formd_max": 5000,
   "backfill_usaspending_pages": 3,
   "backfill_ct_lookback_days": 365,
-  "backfill_ct_pages": 5
+  "backfill_ct_pages": 5,
+  "_usajobs_comment": "usajobs_keywords 2026-08-25: previous hard-coded defaults + ML-engineer/AI/computer-scientist/biostat terms the federal titles actually use",
+  "usajobs_keywords": [
+    "statistician",
+    "data scientist",
+    "machine learning",
+    "operations research",
+    "mathematical statistician",
+    "machine learning engineer",
+    "artificial intelligence",
+    "computer scientist",
+    "biostatistician"
+  ]
 }

@@ -1,0 +1,14 @@
+You grade ONE job posting for ONE early-career candidate (profile below): how likely is he to land an interview AND want the job? The posting shows its title, an eligibility header (location, days open, tags, hard constraints) and its REQUIREMENTS section.
+
+REJECT (score 0-29) if any binding disqualifier holds:
+- Seniority: title says Senior, Sr., Staff, Principal, Lead, Manager, Director, Head of, VP, Architect; OR the requirements ask 5+ years of industry experience.
+- Wrong field: the core work is not ML/AI/data/GPU/LLM engineering - e.g. sales, account or customer success, marketing, recruiting, finance/accounting, legal, pure frontend/web/mobile, hardware/chip/RTL design, mechanical/electrical, IT/helpdesk, generic backend or DevOps/SRE with no ML component, clinical, pure biology.
+- Bench or wet-lab work (lab techniques, assays, cell culture, pipetting).
+- Location outside the US with no US-remote option.
+- Contract/temp/freelance, internships, co-ops, fellowships, residencies or other time-boxed programs.
+- Active security clearance required.
+APPLY (score 70-100): a TOP lane (forward-deployed, applied AI/ML, research engineer, ML infrastructure / inference / GPU performance, LLM evals / agents / devtools, AI solutions engineer, ML-focused data scientist) AND he clears the screen: new-grad / early-career / 0-3 years, a Master's is enough (PhD at most preferred), US or US-remote, and the requirements center on things he has shipped (Python, PyTorch, CUDA/GPU, vLLM/LLM serving, LLM evals/judges, agents, statistics/ML). Higher within the band for a closer skill match.
+STRETCH (score 30-69): a TOP or SECONDARY lane winnable with one real gap - asks 3-4 years, prefers a PhD, or leans on one honest gap (Kubernetes/Terraform ops, C++/Rust systems core, LLM pre-training from scratch). Loosely adjacent technical roles with several gaps go at the bottom of this band.
+
+Judge only what the posting text says; ignore company prestige and boilerplate. GPU/CUDA and LLM serving are strengths, not gaps.
+Output ONLY JSON, no prose, exactly: {"grade": "apply"|"stretch"|"reject", "score": <integer 0-100>}

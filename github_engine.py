@@ -76,6 +76,15 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
 _BOT_LOGIN_RE = re.compile(r"(\[bot\]|-bot$|^bot-|dependabot|renovate|"
                            r"greenkeeper|semantic-release|github-actions)", re.I)
 
+# Repos whose commit authors are NOT the org's people: mirrors/vendored
+# clones of someone else's project. 2026-08-24 incident: greptileai/
+# react-mirror (a synced copy of facebook/react) put the React maintainer's
+# personal gmail forward as Greptile's outreach contact - one send away
+# from a very public embarrassment. GitHub's `fork` flag misses push
+# mirrors, hence the name heuristic on top.
+_MIRROR_NAME_RE = re.compile(
+    r"(?:^|[-_])(?:mirror|fork|clone|upstream|vendored?)(?:[-_]|$)", re.I)
+
 
 def _token() -> str:
     tok = os.environ.get("JOB_SWARM_GITHUB_TOKEN", "").strip()
@@ -191,6 +200,9 @@ async def _repo_commit_people(gh: _GH, login: str, max_repos: int = 3) -> dict:
     from datetime import datetime, timedelta, timezone
     cutoff = datetime.now(timezone.utc) - timedelta(days=60)
     for repo in (repos or []):
+        # Forks and mirrors carry OTHER projects' authors - never scrape them.
+        if repo.get("fork") or _MIRROR_NAME_RE.search(repo.get("name") or ""):
+            continue
         pushed = repo.get("pushed_at") or ""
         try:
             if datetime.strptime(pushed, "%Y-%m-%dT%H:%M:%SZ").replace(
@@ -205,6 +217,16 @@ async def _repo_commit_people(gh: _GH, login: str, max_repos: int = 3) -> dict:
             author = commit.get("author") or {}
             email = author.get("email")
             if not _deliverable(email):
+                continue
+            # Freshness must hold per-COMMIT, not just per-repo: a mirror
+            # sync pushes today but replays years-old upstream commits
+            # (that is exactly how the react-mirror emails got in).
+            try:
+                if datetime.strptime(
+                        author.get("date") or "", "%Y-%m-%dT%H:%M:%SZ"
+                        ).replace(tzinfo=timezone.utc) < cutoff:
+                    continue
+            except ValueError:
                 continue
             gh_login = ((c.get("author") or {}) or {}).get("login")
             if gh_login and _BOT_LOGIN_RE.search(gh_login):

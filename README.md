@@ -8,6 +8,48 @@ GMM + Euler-Maruyama machinery as the quant swarm, has Llama-3-70B audit the
 top matches against your expertise matrix, and drafts founder-directed
 technical memos - which **you** review and send.
 
+## What changed since the first release (July to October 2026)
+
+The first release was the July design. Three months of nightly runs changed the
+emphasis: the part that earned its keep was pulling postings straight from
+company job boards and ranking them, so that is where the work went.
+
+- **Ingestion.** Seven ATS adapters (Greenhouse, Lever, Ashby, SmartRecruiters,
+  Workable, Recruitee, Workday) emit one posting schema, with a required-key
+  check at the point of use. A curated `target_boards.json` replaced guessed
+  board names after an audit on 2026-08-25 found that half the boards had
+  returned zero postings since July because their slugs were never validated.
+  The same audit found Greenhouse descriptions stored as entity-escaped HTML, so
+  tag stripping silently did nothing.
+- **Ranking.** Lane rules, years-of-experience and degree gates, US-location
+  detection and a listwise LLM re-rank (`js_graph.py`).
+- **Evaluation (`eval/`).** An offline harness built on 255 postings (69 graded
+  by hand, 36 found by a web recall audit, 150 random background). Its baseline
+  reproduces the production scoring code. Main findings, all in
+  `eval/HARNESS.md`:
+  - the production embedding score was at chance against the hand grades
+    (AUC 0.466); it separated topic but not eligibility;
+  - the deterministic rules lifted graded AUC from 0.466 to 0.763;
+  - the listwise re-rank with Llama-3.3-70B lifted NDCG@12 from 0.574 to 0.776.
+
+  A variant counts as a win only if the 90% paired-bootstrap interval for the
+  change in NDCG@12 is above zero and labeled AUC does not drop.
+- **Tests (`tests/`).** 110 unit tests built from real posting text. Cluster-only
+  imports are stubbed, so they run on a laptop:
+
+  ```
+  pip install aiohttp numpy pytest
+  python -m pytest tests -q
+  ```
+
+Not in this repository: the labeled postings, the profile documents the ranker
+reads, the database, and the nightly reports. They hold personal data. The
+harness code and its write-up are here; the inputs are not.
+
+How it was built: I designed and directed this project and wrote most of the
+code through a coding agent (Claude Code). The labeling, the audits and the
+decisions about what to keep were mine.
+
 ## Architecture
 
 ```

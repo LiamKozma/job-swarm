@@ -1,7 +1,7 @@
 """
 Job Swarm - review-queue CLI (run on the login node; no GPU needed).
 
-  python3 js_review.py queue            # current drafted memos awaiting review
+  python3 js_review.py queue            # orgs with a contact found, not yet emailed
   python3 js_review.py show <org_key>   # full dossier data for one org
   python3 js_review.py contacted <org_key>   # mark as sent (by YOU, manually)
   python3 js_review.py followedup <org_key>  # follow-up sent (one per org, ever)
@@ -21,16 +21,17 @@ import swarm_db
 
 def cmd_queue(conn):
     rows = conn.execute(
-        "SELECT m.org_key, o.display_name, m.run_date, m.subject, o.latest_alignment, o.status "
+        "SELECT m.org_key, o.display_name, m.run_date, m.contacts, "
+        "o.latest_alignment, o.status "
         "FROM memos m JOIN orgs o USING (org_key) "
         "WHERE m.status = 'draft' AND o.status = 'memo_drafted' "
         "ORDER BY o.latest_alignment DESC"
     ).fetchall()
     if not rows:
-        print("No drafts awaiting review.")
+        print("No contacts awaiting outreach.")
     for r in rows:
         print(f"[{r['run_date']}] align={r['latest_alignment']}  {r['org_key']}")
-        print(f"    {r['display_name']} - {r['subject']}\n")
+        print(f"    {r['display_name']} - contacts: {r['contacts']}\n")
 
 
 def cmd_show(conn, org_key):
@@ -42,9 +43,13 @@ def cmd_show(conn, org_key):
         "SELECT * FROM memos WHERE org_key = ? ORDER BY run_date DESC LIMIT 1", (org_key,)
     ).fetchone()
     if memo:
-        print(f"\n--- DRAFT MEMO ({memo['run_date']}) ---")
-        print(f"Subject: {memo['subject']}\n\n{memo['body']}")
-        print(f"\nContacts: {memo['contacts']}")
+        print(f"\n--- CONTACT ({memo['run_date']}) ---")
+        print(f"Contacts: {memo['contacts']}")
+        # subject/body are legacy columns - only rows written before
+        # 2026-07-15 have them, and nothing writes them now.
+        if memo["subject"] or memo["body"]:
+            print(f"\n--- ARCHIVED DRAFT (pre-2026-07-15) ---")
+            print(f"Subject: {memo['subject']}\n\n{memo['body']}")
     audit = conn.execute(
         "SELECT * FROM audits WHERE org_key = ? ORDER BY run_date DESC LIMIT 1", (org_key,)
     ).fetchone()

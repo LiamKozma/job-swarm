@@ -28,6 +28,7 @@ Rules that keep a hand-edited file safe:
     DB either way.
 """
 
+import json
 import os
 import re
 from datetime import datetime
@@ -111,6 +112,21 @@ def _age_days(contacted_at) -> int:
         return -1
 
 
+def _best_contact(contacts_json) -> str:
+    """The most actionable channel for a ready org, for the tracker line."""
+    try:
+        c = json.loads(contacts_json) if contacts_json else {}
+    except (TypeError, ValueError):
+        return ""
+    for k in ("email", "contact_email", "careers_email"):
+        v = c.get(k)
+        if isinstance(v, list):
+            v = v[0] if v else None
+        if v:
+            return str(v)[:48]
+    return ""
+
+
 def _line(org, annotation: str) -> str:
     s = org["status"]
     box = lambda on: "[x]" if on else "[ ]"
@@ -126,7 +142,9 @@ def regenerate(conn) -> str:
         "SELECT o.org_key, o.display_name, o.status, o.contacted_at, "
         "o.latest_alignment, "
         "(SELECT MAX(m.run_date) FROM memos m WHERE m.org_key = o.org_key) "
-        "AS draft_date "
+        "AS contact_date, "
+        "(SELECT m.contacts FROM memos m WHERE m.org_key = o.org_key "
+        " ORDER BY m.run_date DESC LIMIT 1) AS contacts_json "
         "FROM orgs o WHERE o.status IN "
         "('memo_drafted', 'contacted', 'followed_up', 'replied', 'rejected')"
     ).fetchall()]
@@ -142,11 +160,15 @@ def regenerate(conn) -> str:
                 left = FOLLOWUP_DUE_DAYS - max(age, 0)
                 waiting.append((age, _line(o, f"sent {sent_str} ({age}d ago) - follow-up in {left}d")))
         elif o["status"] == "memo_drafted":
+            # 'memo_drafted' is the historical name for "researched, contact
+            # found, not yet contacted". Nothing is drafted - you write it.
             a = o.get("latest_alignment")
             a_s = f"{a:.2f}" if isinstance(a, (int, float)) else "?"
-            where = (f"draft in report {o['draft_date']}" if o.get("draft_date")
-                     else "draft ready")
-            ready.append((-(a or 0), _line(o, f"{where} (align {a_s})")))
+            who = _best_contact(o.get("contacts_json"))
+            where = (f"dossier in report {o['contact_date']}"
+                     if o.get("contact_date") else "dossier ready")
+            annot = f"{who} - {where} (align {a_s})" if who else f"{where} (align {a_s})"
+            ready.append((-(a or 0), _line(o, annot)))
         elif o["status"] == "followed_up":
             fup_sent.append((age, _line(o, f"sent {sent_str}, followed up ({age}d since first email) - let it go")))
         else:  # replied / rejected
@@ -161,7 +183,7 @@ def regenerate(conn) -> str:
         "",
         f"## Follow-up due (one short follow-up, then stop) - {len(due)}", "",
         *(l for _, l in sorted(due, reverse=True)), "",
-        f"## Ready to send (drafts in today's report) - {len(ready)}", "",
+        f"## Contacts ready (you write the email) - {len(ready)}", "",
         *(l for _, l in sorted(ready)), "",
         f"## Waiting (contacted <{FOLLOWUP_DUE_DAYS}d ago) - {len(waiting)}", "",
         *(l for _, l in sorted(waiting, reverse=True)), "",
@@ -173,5 +195,5 @@ def regenerate(conn) -> str:
     with open(TRACKER_PATH, "w") as f:
         f.write("\n".join(lines))
     print(f"[Tracker] regenerated -> {TRACKER_PATH} "
-          f"({len(due)} follow-ups due, {len(ready)} ready to send)")
+          f"({len(due)} follow-ups due, {len(ready)} contacts ready)")
     return TRACKER_PATH

@@ -82,6 +82,19 @@ fi
 
 # afterany (not afterok): a partially-failed ingest still leaves the
 # accumulated corpus in SQLite, so analysis remains worthwhile.
+# 2026-10-01: after the Rocky 9 maintenance the GPU queue backed up for days
+# and each night stacked another analyze behind the last. Analyze absorbs
+# every unprocessed payload (swarm_db.payloads), so a still-pending analyze
+# will pick up tonight's ingest too. Don't queue a duplicate, and don't add
+# a dependency to the pending one (that would reset its queue age).
+PENDING_ANALYZE=$(squeue -u "$USER_ID" -h -t PENDING -n js_analyze -o %i | head -1)
+if [ -n "$PENDING_ANALYZE" ]; then
+    echo "  Stage 2 (analysis)   SKIPPED - js_analyze $PENDING_ANALYZE still pending; it absorbs tonight's payload"
+    echo ""
+    echo "Ingest $STAGE1_JOBID submitted; analysis already queued as $PENDING_ANALYZE."
+    exit 0
+fi
+
 STAGE2_JOBID=$(sbatch --parsable --dependency=afterany:$STAGE1_JOBID \
     "${GPU_ARGS[@]}" "$SWARM_DIR/nightly_analyze.sbatch")
 echo "  Stage 2 (analysis)   JOBID=$STAGE2_JOBID  [afterany:$STAGE1_JOBID]"

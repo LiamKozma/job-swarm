@@ -97,6 +97,10 @@ def build_universe(conn, profile_vec, geo_ok) -> list:
             key=lambda m: m["days_open"])
         lanes.append({
             "cluster": c,
+            # normalized centroid, persisted so the NEXT night's queue
+            # scoring can reward junior-open lanes (2026-08-25 audit:
+            # openness was computed here but never used in ranking)
+            "centroid": [round(float(x), 5) for x in centroids[c]],
             "fit": round(fit, 3),
             "openness": round(openness, 2),
             "early_share": round(n_early / n, 2),

@@ -128,8 +128,13 @@ _PROFILE_SYSTEM_PROMPT = (
     "differentiated first (e.g. 'Markov-Switching GMM regime modeling', "
     "'Numba CUDA kernel engineering', 'SLURM/HPC orchestration')\n"
     "  'domains'          : list of application domains (strings)\n"
-    "  'proof_points'     : list of {'claim': ..., 'evidence': ...} objects grounded "
-    "ONLY in what the documents actually state - never invent accomplishments\n"
+    "  'proof_points'     : list of {'claim': ..., 'evidence': ..., 'metrics': ...} "
+    "objects grounded ONLY in what the documents actually state - never invent "
+    "accomplishments. Each proof point covers exactly ONE accomplishment from ONE "
+    "document (never merge two projects into one claim). 'metrics' MUST quote, "
+    "verbatim, every real quantity the documents state for that claim (counts, "
+    "percentages, latencies, dataset sizes, error reductions) - downstream "
+    "drafting can only use numbers that appear here, so omitting one loses it\n"
     "  'links'            : {'github': url-or-null, 'website': url-or-null} extracted "
     "from the documents\n"
     "Output ONLY the JSON object."
@@ -195,7 +200,17 @@ async def build_candidate_profile(query_vllm, cache_dir: str) -> dict:
                     "profile": cached, "rebuilt": False}
 
     # ---- LLM structuring -------------------------------------------------
-    response = await query_vllm(_PROFILE_SYSTEM_PROMPT, corpus[:24_000])
+    # Clip raised 24k -> 48k on 2026-07-15. The old 24k cut the corpus (26.9k)
+    # mid-06_BIOFILTER: only 107 of its 3001 chars reached the structurer, so
+    # the Biofilter was the one project with NO proof_point and its vocabulary
+    # (simulation-based calibration, rank-uniformity, PDE-in-the-loop MCMC)
+    # never entered expertise_matrix. Because files are read ALPHABETICALLY,
+    # the clip always starves whatever sorts last - an arbitrary way to pick
+    # which project the profile forgets. 48k is ~12k tokens, trivial for the
+    # 70B/80B structurer (128k context) and leaves headroom above the 30k
+    # embedding clip below, so the two stages see a consistent corpus.
+    # NOTE: facets are NOT affected - they are embedded per-file from disk.
+    response = await query_vllm(_PROFILE_SYSTEM_PROMPT, corpus[:48_000])
     structuring_ok = True
     try:
         profile = json.loads(response[response.find("{"): response.rfind("}") + 1])

@@ -1,0 +1,5830 @@
+{
+ "version": 1,
+ "generated": "2026-09-28",
+ "boards": [
+  {
+   "org": "Anyscale",
+   "org_key": "anyscale",
+   "provider": "ashby",
+   "slug": "anyscale",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 21,
+   "n_us": 18,
+   "n_rel_us_est": 7,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Baseten",
+   "org_key": "baseten",
+   "provider": "ashby",
+   "slug": "baseten",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 101,
+   "n_us": 96,
+   "n_rel_us_est": 27,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Cerebras",
+   "org_key": "cerebras",
+   "provider": "ashby",
+   "slug": "cerebras",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 112,
+   "n_us": 98,
+   "n_rel_us_est": 24,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "CoreWeave",
+   "org_key": "coreweave",
+   "provider": "greenhouse",
+   "slug": "coreweave",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 310,
+   "n_us": 300,
+   "n_rel_us_est": 14,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Crusoe",
+   "org_key": "crusoe",
+   "provider": "ashby",
+   "slug": "crusoe",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 350,
+   "n_us": 332,
+   "n_rel_us_est": 5,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Databricks",
+   "org_key": "databricks",
+   "provider": "greenhouse",
+   "slug": "databricks",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 884,
+   "n_us": 442,
+   "n_rel_us_est": 12,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Etched",
+   "org_key": "etched",
+   "provider": "ashby",
+   "slug": "etched",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 109,
+   "n_us": 97,
+   "n_rel_us_est": 12,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "fal",
+   "org_key": "fal",
+   "provider": "ashby",
+   "slug": "fal-ai",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 32,
+   "n_us": 25,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Fireworks",
+   "org_key": "fireworks",
+   "provider": "ashby",
+   "slug": "fireworks",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 84,
+   "n_us": 72,
+   "n_rel_us_est": 7,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Inferact",
+   "org_key": "inferact",
+   "provider": "ashby",
+   "slug": "inferact",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 30,
+   "n_us": 20,
+   "n_rel_us_est": 9,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Lambda",
+   "org_key": "lambda",
+   "provider": "ashby",
+   "slug": "lambda",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 89,
+   "n_us": 82,
+   "n_rel_us_est": 3,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Modal",
+   "org_key": "modal",
+   "provider": "ashby",
+   "slug": "modal",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 39,
+   "n_us": 33,
+   "n_rel_us_est": 3,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Normal Computing",
+   "org_key": "normalcomputing",
+   "provider": "ashby",
+   "slug": "normalcomputing",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 19,
+   "n_us": 17,
+   "n_rel_us_est": 10,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Nuance Labs",
+   "org_key": "nuancelabs",
+   "provider": "greenhouse",
+   "slug": "nuancelabs",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 7,
+   "n_us": 7,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "OpenRouter",
+   "org_key": "openrouter",
+   "provider": "ashby",
+   "slug": "openrouter",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 28,
+   "n_us": 28,
+   "n_rel_us_est": 8,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "RadixArk",
+   "org_key": "radixark",
+   "provider": "ashby",
+   "slug": "radixark",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 21,
+   "n_us": 20,
+   "n_rel_us_est": 14,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Tenstorrent",
+   "org_key": "tenstorrent",
+   "provider": "greenhouse",
+   "slug": "tenstorrent",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 124,
+   "n_us": 77,
+   "n_rel_us_est": 7,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Together AI",
+   "org_key": "togetherai",
+   "provider": "greenhouse",
+   "slug": "togetherai",
+   "lane": "ai_infra",
+   "tier": 1,
+   "n_jobs": 78,
+   "n_us": 58,
+   "n_rel_us_est": 10,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Anthropic",
+   "org_key": "anthropic",
+   "provider": "greenhouse",
+   "slug": "anthropic",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 628,
+   "n_us": 490,
+   "n_rel_us_est": 77,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Cartesia",
+   "org_key": "cartesia",
+   "provider": "ashby",
+   "slug": "cartesia",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 30,
+   "n_us": 26,
+   "n_rel_us_est": 8,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Cohere",
+   "org_key": "cohere",
+   "provider": "ashby",
+   "slug": "cohere",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 145,
+   "n_us": 86,
+   "n_rel_us_est": 12,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Goodfire",
+   "org_key": "goodfire",
+   "provider": "greenhouse",
+   "slug": "goodfire",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 28,
+   "n_us": 27,
+   "n_rel_us_est": 5,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Lila Sciences",
+   "org_key": "lilasciences",
+   "provider": "greenhouse",
+   "slug": "lilasciences",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 106,
+   "n_us": 106,
+   "n_rel_us_est": 13,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Liquid AI",
+   "org_key": "liquidai",
+   "provider": "ashby",
+   "slug": "liquid-ai",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 18,
+   "n_us": 16,
+   "n_rel_us_est": 11,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "OpenAI",
+   "org_key": "openai",
+   "provider": "ashby",
+   "slug": "openai",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 831,
+   "n_us": 661,
+   "n_rel_us_est": 242,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Periodic Labs",
+   "org_key": "periodiclabs",
+   "provider": "ashby",
+   "slug": "periodic-labs",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 31,
+   "n_us": 31,
+   "n_rel_us_est": 13,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Perplexity",
+   "org_key": "perplexity",
+   "provider": "ashby",
+   "slug": "perplexity",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 123,
+   "n_us": 106,
+   "n_rel_us_est": 36,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Prime Intellect",
+   "org_key": "primeintellect",
+   "provider": "ashby",
+   "slug": "primeintellect",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 30,
+   "n_us": 30,
+   "n_rel_us_est": 7,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Reflection AI",
+   "org_key": "reflectionai",
+   "provider": "ashby",
+   "slug": "reflectionai",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 55,
+   "n_us": 53,
+   "n_rel_us_est": 26,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Thinking Machines Lab",
+   "org_key": "thinkingmachineslab",
+   "provider": "ashby",
+   "slug": "thinkingmachines",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 47,
+   "n_us": 47,
+   "n_rel_us_est": 17,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "xAI",
+   "org_key": "xai",
+   "provider": "greenhouse",
+   "slug": "xai",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 289,
+   "n_us": 242,
+   "n_rel_us_est": 58,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Zyphra",
+   "org_key": "zyphra",
+   "provider": "ashby",
+   "slug": "zyphra",
+   "lane": "ai_lab",
+   "tier": 1,
+   "n_jobs": 14,
+   "n_us": 14,
+   "n_rel_us_est": 8,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Ambral",
+   "org_key": "ambral",
+   "provider": "ashby",
+   "slug": "ambral",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Applied Intuition",
+   "org_key": "appliedintuition",
+   "provider": "ashby",
+   "slug": "applied",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 311,
+   "n_us": 242,
+   "n_rel_us_est": 76,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Auctor",
+   "org_key": "auctor",
+   "provider": "ashby",
+   "slug": "auctor",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 12,
+   "n_us": 12,
+   "n_rel_us_est": 4,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Clarion",
+   "org_key": "clarion",
+   "provider": "ashby",
+   "slug": "clarion",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 11,
+   "n_us": 11,
+   "n_rel_us_est": 3,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Cresta",
+   "org_key": "cresta",
+   "provider": "greenhouse",
+   "slug": "cresta",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 95,
+   "n_us": 49,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Decagon",
+   "org_key": "decagon",
+   "provider": "ashby",
+   "slug": "decagon",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 145,
+   "n_us": 108,
+   "n_rel_us_est": 12,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Deepgram",
+   "org_key": "deepgram",
+   "provider": "ashby",
+   "slug": "deepgram",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 93,
+   "n_us": 76,
+   "n_rel_us_est": 14,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Distyl AI",
+   "org_key": "distylai",
+   "provider": "ashby",
+   "slug": "distyl",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 22,
+   "n_us": 20,
+   "n_rel_us_est": 16,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Eloquent AI",
+   "org_key": "eloquentai",
+   "provider": "ashby",
+   "slug": "eloquentai",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 12,
+   "n_us": 7,
+   "n_rel_us_est": 5,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Exa",
+   "org_key": "exa",
+   "provider": "ashby",
+   "slug": "exa",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 55,
+   "n_us": 47,
+   "n_rel_us_est": 11,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Glean",
+   "org_key": "glean",
+   "provider": "greenhouse",
+   "slug": "gleanwork",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 133,
+   "n_us": 98,
+   "n_rel_us_est": 19,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Harvey",
+   "org_key": "harvey",
+   "provider": "ashby",
+   "slug": "harvey",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 298,
+   "n_us": 213,
+   "n_rel_us_est": 7,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Hebbia",
+   "org_key": "hebbia",
+   "provider": "ashby",
+   "slug": "hebbia-ai",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 20,
+   "n_us": 20,
+   "n_rel_us_est": 11,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Krea",
+   "org_key": "krea",
+   "provider": "ashby",
+   "slug": "krea",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 10,
+   "n_us": 10,
+   "n_rel_us_est": 5,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Layer Health",
+   "org_key": "layerhealth",
+   "provider": "greenhouse",
+   "slug": "layerhealth",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 16,
+   "n_us": 16,
+   "n_rel_us_est": 6,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "OpenEvidence",
+   "org_key": "openevidence",
+   "provider": "ashby",
+   "slug": "openevidence",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 10,
+   "n_us": 10,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Palantir",
+   "org_key": "palantir",
+   "provider": "lever",
+   "slug": "palantir",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 321,
+   "n_us": 242,
+   "n_rel_us_est": 95,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Parallel",
+   "org_key": "parallel",
+   "provider": "ashby",
+   "slug": "parallel",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 24,
+   "n_us": 24,
+   "n_rel_us_est": 3,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Reducto",
+   "org_key": "reducto",
+   "provider": "ashby",
+   "slug": "reducto",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 43,
+   "n_us": 43,
+   "n_rel_us_est": 9,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Retell AI",
+   "org_key": "retellai",
+   "provider": "ashby",
+   "slug": "retell-ai",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 34,
+   "n_us": 27,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Rogo",
+   "org_key": "rogo",
+   "provider": "ashby",
+   "slug": "rogo",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 86,
+   "n_us": 57,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Scale AI",
+   "org_key": "scaleai",
+   "provider": "greenhouse",
+   "slug": "scaleai",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 200,
+   "n_us": 142,
+   "n_rel_us_est": 33,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Sierra",
+   "org_key": "sierra",
+   "provider": "ashby",
+   "slug": "sierra",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 202,
+   "n_us": 114,
+   "n_rel_us_est": 36,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Vapi",
+   "org_key": "vapi",
+   "provider": "ashby",
+   "slug": "vapi",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 30,
+   "n_us": 30,
+   "n_rel_us_est": 14,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Writer",
+   "org_key": "writer",
+   "provider": "ashby",
+   "slug": "writer",
+   "lane": "applied_ai",
+   "tier": 1,
+   "n_jobs": 51,
+   "n_us": 34,
+   "n_rel_us_est": 9,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Achira",
+   "org_key": "achira",
+   "provider": "ashby",
+   "slug": "achira",
+   "lane": "bio_ml",
+   "tier": 1,
+   "n_jobs": 7,
+   "n_us": 7,
+   "n_rel_us_est": 5,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Chai Discovery",
+   "org_key": "chaidiscovery",
+   "provider": "ashby",
+   "slug": "chaidiscovery",
+   "lane": "bio_ml",
+   "tier": 1,
+   "n_jobs": 17,
+   "n_us": 17,
+   "n_rel_us_est": 7,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "CZ Biohub",
+   "org_key": "czbiohub",
+   "provider": "greenhouse",
+   "slug": "biohub",
+   "lane": "bio_ml",
+   "tier": 1,
+   "n_jobs": 15,
+   "n_us": 15,
+   "n_rel_us_est": 7,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Genesis Molecular AI",
+   "org_key": "genesismolecularai",
+   "provider": "ashby",
+   "slug": "genesis-molecular-ai",
+   "lane": "bio_ml",
+   "tier": 1,
+   "n_jobs": 11,
+   "n_us": 11,
+   "n_rel_us_est": 3,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Iambic",
+   "org_key": "iambic",
+   "provider": "ashby",
+   "slug": "iambic-therapeutics",
+   "lane": "bio_ml",
+   "tier": 1,
+   "n_jobs": 30,
+   "n_us": 29,
+   "n_rel_us_est": 8,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Latent Labs",
+   "org_key": "latentlabs",
+   "provider": "ashby",
+   "slug": "latentlabs",
+   "lane": "bio_ml",
+   "tier": 1,
+   "n_jobs": 9,
+   "n_us": 4,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Profluent",
+   "org_key": "profluent",
+   "provider": "greenhouse",
+   "slug": "profluent",
+   "lane": "bio_ml",
+   "tier": 1,
+   "n_jobs": 13,
+   "n_us": 13,
+   "n_rel_us_est": 4,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Tamarind Bio",
+   "org_key": "tamarindbio",
+   "provider": "ashby",
+   "slug": "tamarindbio",
+   "lane": "bio_ml",
+   "tier": 1,
+   "n_jobs": 7,
+   "n_us": 7,
+   "n_rel_us_est": 4,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Xaira Therapeutics",
+   "org_key": "xairatherapeutics",
+   "provider": "greenhouse",
+   "slug": "xairatherapeutics",
+   "lane": "bio_ml",
+   "tier": 1,
+   "n_jobs": 23,
+   "n_us": 23,
+   "n_rel_us_est": 7,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "AfterQuery",
+   "org_key": "afterquery",
+   "provider": "ashby",
+   "slug": "afterquery",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 38,
+   "n_us": 38,
+   "n_rel_us_est": 8,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Arize AI",
+   "org_key": "arizeai",
+   "provider": "greenhouse",
+   "slug": "arizeai",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 26,
+   "n_us": 20,
+   "n_rel_us_est": 4,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Artificial Analysis",
+   "org_key": "artificialanalysis",
+   "provider": "ashby",
+   "slug": "artificialanalysis",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 18,
+   "n_us": 16,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Braintrust",
+   "org_key": "braintrust",
+   "provider": "ashby",
+   "slug": "braintrust",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 26,
+   "n_us": 22,
+   "n_rel_us_est": 5,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Browserbase",
+   "org_key": "browserbase",
+   "provider": "ashby",
+   "slug": "browserbase",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 9,
+   "n_us": 9,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Cognition",
+   "org_key": "cognition",
+   "provider": "ashby",
+   "slug": "cognition",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 104,
+   "n_us": 57,
+   "n_rel_us_est": 8,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Cursor",
+   "org_key": "cursor",
+   "provider": "ashby",
+   "slug": "cursor",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 128,
+   "n_us": 74,
+   "n_rel_us_est": 29,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Factory",
+   "org_key": "factory",
+   "provider": "ashby",
+   "slug": "factory",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 51,
+   "n_us": 48,
+   "n_rel_us_est": 13,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Greptile",
+   "org_key": "greptile",
+   "provider": "ashby",
+   "slug": "greptile",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 18,
+   "n_us": 17,
+   "n_rel_us_est": 3,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Haize Labs",
+   "org_key": "haizelabs",
+   "provider": "greenhouse",
+   "slug": "haizelabs",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 6,
+   "n_us": 6,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "HUD",
+   "org_key": "hud",
+   "provider": "ashby",
+   "slug": "hud",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 25,
+   "n_us": 25,
+   "n_rel_us_est": 7,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "LangChain",
+   "org_key": "langchain",
+   "provider": "ashby",
+   "slug": "langchain",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 101,
+   "n_us": 85,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "LlamaIndex",
+   "org_key": "llamaindex",
+   "provider": "ashby",
+   "slug": "llamaindex",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 9,
+   "n_us": 8,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "METR",
+   "org_key": "metr",
+   "provider": "lever",
+   "slug": "metr",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 8,
+   "n_us": 8,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Replit",
+   "org_key": "replit",
+   "provider": "ashby",
+   "slug": "replit",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 75,
+   "n_us": 68,
+   "n_rel_us_est": 11,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Snorkel AI",
+   "org_key": "snorkelai",
+   "provider": "greenhouse",
+   "slug": "snorkelai",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 37,
+   "n_us": 37,
+   "n_rel_us_est": 5,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Vercel",
+   "org_key": "vercel",
+   "provider": "greenhouse",
+   "slug": "vercel",
+   "lane": "devtools_eval",
+   "tier": 1,
+   "n_jobs": 88,
+   "n_us": 73,
+   "n_rel_us_est": 21,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Jane Street",
+   "org_key": "janestreet",
+   "provider": "greenhouse",
+   "slug": "janestreet",
+   "lane": "quant_ml",
+   "tier": 1,
+   "n_jobs": 229,
+   "n_us": 99,
+   "n_rel_us_est": 14,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Hudson River Trading",
+   "org_key": "wehrtyou",
+   "provider": "greenhouse",
+   "slug": "wehrtyou",
+   "lane": "quant_ml",
+   "tier": 1,
+   "n_jobs": 87,
+   "n_us": 68,
+   "n_rel_us_est": 15,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Atom Computing",
+   "org_key": "atomcomputing",
+   "provider": "lever",
+   "slug": "atomcomputing",
+   "lane": "quantum",
+   "tier": 1,
+   "n_jobs": 24,
+   "n_us": 24,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "IonQ",
+   "org_key": "ionq",
+   "provider": "greenhouse",
+   "slug": "ionq",
+   "lane": "quantum",
+   "tier": 1,
+   "n_jobs": 113,
+   "n_us": 82,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "PsiQuantum",
+   "org_key": "psiquantum",
+   "provider": "greenhouse",
+   "slug": "psiquantum",
+   "lane": "quantum",
+   "tier": 1,
+   "n_jobs": 71,
+   "n_us": 62,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "QuEra",
+   "org_key": "quera",
+   "provider": "greenhouse",
+   "slug": "queracomputinginc",
+   "lane": "quantum",
+   "tier": 1,
+   "n_jobs": 78,
+   "n_us": 64,
+   "n_rel_us_est": 21,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Riverlane",
+   "org_key": "riverlane",
+   "provider": "greenhouse",
+   "slug": "riverlane",
+   "lane": "quantum",
+   "tier": 1,
+   "n_jobs": 29,
+   "n_us": 9,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Archil",
+   "org_key": "archil",
+   "provider": "ashby",
+   "slug": "archil",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Chalk",
+   "org_key": "chalk",
+   "provider": "ashby",
+   "slug": "chalk",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 20,
+   "n_us": 0,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Chroma",
+   "org_key": "chroma",
+   "provider": "ashby",
+   "slug": "trychroma",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 1,
+   "n_us": 1,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Cloudflare",
+   "org_key": "cloudflare",
+   "provider": "greenhouse",
+   "slug": "cloudflare",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 396,
+   "n_us": 1,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "d-Matrix",
+   "org_key": "dmatrix",
+   "provider": "ashby",
+   "slug": "d-matrix",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 31,
+   "n_us": 27,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Hyperbolic",
+   "org_key": "hyperbolic",
+   "provider": "ashby",
+   "slug": "hyperbolic",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 15,
+   "n_us": 11,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Lance",
+   "org_key": "lance",
+   "provider": "ashby",
+   "slug": "lance",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 6,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Lightmatter",
+   "org_key": "lightmatter",
+   "provider": "greenhouse",
+   "slug": "lightmatter",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 65,
+   "n_us": 53,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Lightning AI",
+   "org_key": "lightningai",
+   "provider": "greenhouse",
+   "slug": "lightningai",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 55,
+   "n_us": 51,
+   "n_rel_us_est": 8,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "LiveKit",
+   "org_key": "livekit",
+   "provider": "ashby",
+   "slug": "livekit",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 32,
+   "n_us": 19,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Mithril",
+   "org_key": "mithril",
+   "provider": "greenhouse",
+   "slug": "mithril",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Nebius",
+   "org_key": "nebius",
+   "provider": "greenhouse",
+   "slug": "nebius",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 379,
+   "n_us": 102,
+   "n_rel_us_est": 11,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "NVIDIA",
+   "org_key": "nvidia",
+   "provider": "workday",
+   "slug": "nvidia:wd5:NVIDIAExternalCareerSite",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 2000,
+   "n_us": null,
+   "n_rel_us_est": null,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Pinecone",
+   "org_key": "pinecone",
+   "provider": "ashby",
+   "slug": "pinecone",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 7,
+   "n_us": 7,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Runpod",
+   "org_key": "runpod",
+   "provider": "ashby",
+   "slug": "runpod",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 26,
+   "n_us": 21,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "SambaNova",
+   "org_key": "sambanova",
+   "provider": "greenhouse",
+   "slug": "sambanovasystems",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 61,
+   "n_us": 48,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "SF Compute",
+   "org_key": "sfcompute",
+   "provider": "ashby",
+   "slug": "sfcompute",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 10,
+   "n_us": 10,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Tensorwave",
+   "org_key": "tensorwave",
+   "provider": "ashby",
+   "slug": "tensorwave",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 38,
+   "n_us": 19,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Thunder Compute",
+   "org_key": "thundercompute",
+   "provider": "ashby",
+   "slug": "thundercompute",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Turbopuffer",
+   "org_key": "turbopuffer",
+   "provider": "ashby",
+   "slug": "turbopuffer",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 5,
+   "n_us": 3,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Vast.ai",
+   "org_key": "vastai",
+   "provider": "ashby",
+   "slug": "vastai",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 17,
+   "n_us": 15,
+   "n_rel_us_est": 5,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Weaviate",
+   "org_key": "weaviate",
+   "provider": "ashby",
+   "slug": "weaviate",
+   "lane": "ai_infra",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 1,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Abundant",
+   "org_key": "abundant",
+   "provider": "ashby",
+   "slug": "abundant",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 9,
+   "n_us": 7,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Arcee AI",
+   "org_key": "arceeai",
+   "provider": "greenhouse",
+   "slug": "arceeai",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Black Forest Labs",
+   "org_key": "blackforestlabs",
+   "provider": "ashby",
+   "slug": "black-forest-labs",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 15,
+   "n_us": 4,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Character.AI",
+   "org_key": "characterai",
+   "provider": "ashby",
+   "slug": "character",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 13,
+   "n_us": 13,
+   "n_rel_us_est": 8,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Harmonic",
+   "org_key": "harmonic",
+   "provider": "ashby",
+   "slug": "harmonic",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 9,
+   "n_us": 8,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Hume AI",
+   "org_key": "humeai",
+   "provider": "greenhouse",
+   "slug": "humeai",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 5,
+   "n_us": 5,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Imbue",
+   "org_key": "imbue",
+   "provider": "greenhouse",
+   "slug": "imbue",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Inflection AI",
+   "org_key": "inflectionai",
+   "provider": "greenhouse",
+   "slug": "inflectionai",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 5,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Luma AI",
+   "org_key": "lumaai",
+   "provider": "ashby",
+   "slug": "lumaai",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 29,
+   "n_us": 21,
+   "n_rel_us_est": 8,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Magic",
+   "org_key": "magic",
+   "provider": "ashby",
+   "slug": "magic.dev",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 7,
+   "n_us": 7,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Mechanize",
+   "org_key": "mechanize",
+   "provider": "ashby",
+   "slug": "mechanize",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Nous Research",
+   "org_key": "nousresearch",
+   "provider": "ashby",
+   "slug": "nousresearch",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 11,
+   "n_us": 11,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Physical Intelligence",
+   "org_key": "physicalintelligence",
+   "provider": "ashby",
+   "slug": "physicalintelligence",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 35,
+   "n_us": 33,
+   "n_rel_us_est": 10,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Poolside",
+   "org_key": "poolside",
+   "provider": "ashby",
+   "slug": "poolside",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 1,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Reka",
+   "org_key": "reka",
+   "provider": "ashby",
+   "slug": "reka",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 9,
+   "n_us": 7,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Sesame",
+   "org_key": "sesame",
+   "provider": "ashby",
+   "slug": "sesame",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 25,
+   "n_us": 24,
+   "n_rel_us_est": 5,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "World Labs",
+   "org_key": "worldlabs",
+   "provider": "ashby",
+   "slug": "worldlabs",
+   "lane": "ai_lab",
+   "tier": 2,
+   "n_jobs": 11,
+   "n_us": 11,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Abridge",
+   "org_key": "abridge",
+   "provider": "ashby",
+   "slug": "abridge",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 47,
+   "n_us": 18,
+   "n_rel_us_est": 5,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Ambience Healthcare",
+   "org_key": "ambiencehealthcare",
+   "provider": "ashby",
+   "slug": "ambiencehealthcare",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 17,
+   "n_us": 17,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Anduril",
+   "org_key": "anduril",
+   "provider": "greenhouse",
+   "slug": "andurilindustries",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 2379,
+   "n_us": 2256,
+   "n_rel_us_est": 177,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Arini",
+   "org_key": "arini",
+   "provider": "ashby",
+   "slug": "arini",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Artisan",
+   "org_key": "artisan",
+   "provider": "ashby",
+   "slug": "artisan",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "AssemblyAI",
+   "org_key": "assemblyai",
+   "provider": "greenhouse",
+   "slug": "assemblyai",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 10,
+   "n_us": 7,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Assort Health",
+   "org_key": "assorthealth",
+   "provider": "ashby",
+   "slug": "assorthealth",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 29,
+   "n_us": 29,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Avallon AI",
+   "org_key": "avallonai",
+   "provider": "ashby",
+   "slug": "avallon",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Axiom",
+   "org_key": "axiom",
+   "provider": "ashby",
+   "slug": "axiom",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Bland",
+   "org_key": "bland",
+   "provider": "ashby",
+   "slug": "bland",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 19,
+   "n_us": 19,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Brainbase Labs",
+   "org_key": "brainbaselabs",
+   "provider": "ashby",
+   "slug": "brainbaselabs",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 5,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Bretton AI",
+   "org_key": "brettonai",
+   "provider": "ashby",
+   "slug": "brettonai",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 6,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Captions / Mirage",
+   "org_key": "captions",
+   "provider": "ashby",
+   "slug": "mirage",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 12,
+   "n_us": 12,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Circleback",
+   "org_key": "circleback",
+   "provider": "ashby",
+   "slug": "circleback",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 11,
+   "n_us": 11,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "ClaimSorted",
+   "org_key": "claimsorted",
+   "provider": "ashby",
+   "slug": "claimsorted",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 13,
+   "n_us": 7,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Clay",
+   "org_key": "clay",
+   "provider": "ashby",
+   "slug": "claylabs",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 58,
+   "n_us": 52,
+   "n_rel_us_est": 11,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "CTGT",
+   "org_key": "ctgt",
+   "provider": "ashby",
+   "slug": "ctgt",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Datalab",
+   "org_key": "datalab",
+   "provider": "ashby",
+   "slug": "datalab",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 5,
+   "n_us": 5,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Descript",
+   "org_key": "descript",
+   "provider": "greenhouse",
+   "slug": "descript",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 11,
+   "n_us": 11,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "ElevenLabs",
+   "org_key": "elevenlabs",
+   "provider": "ashby",
+   "slug": "elevenlabs",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 198,
+   "n_us": 80,
+   "n_rel_us_est": 10,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Eudia",
+   "org_key": "eudia",
+   "provider": "greenhouse",
+   "slug": "eudia",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 19,
+   "n_us": 15,
+   "n_rel_us_est": 5,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "EvenUp",
+   "org_key": "evenup",
+   "provider": "ashby",
+   "slug": "evenup",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 41,
+   "n_us": 36,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Focal",
+   "org_key": "focal",
+   "provider": "ashby",
+   "slug": "focal",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Furtherai",
+   "org_key": "furtherai",
+   "provider": "ashby",
+   "slug": "furtherai",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 11,
+   "n_us": 10,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Giga ML",
+   "org_key": "gigaml",
+   "provider": "ashby",
+   "slug": "gigaml",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 33,
+   "n_us": 32,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Granola",
+   "org_key": "granola",
+   "provider": "ashby",
+   "slug": "granola",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 17,
+   "n_us": 5,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Greenboard",
+   "org_key": "greenboard",
+   "provider": "ashby",
+   "slug": "greenboard",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Guild",
+   "org_key": "guild",
+   "provider": "ashby",
+   "slug": "guild",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Gumloop",
+   "org_key": "gumloop",
+   "provider": "ashby",
+   "slug": "gumloop",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 10,
+   "n_us": 10,
+   "n_rel_us_est": 4,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "HeyGen",
+   "org_key": "heygen",
+   "provider": "greenhouse",
+   "slug": "heygen",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 17,
+   "n_us": 16,
+   "n_rel_us_est": 6,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Ideogram",
+   "org_key": "ideogram",
+   "provider": "ashby",
+   "slug": "ideogram",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 1,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Infinitus",
+   "org_key": "infinitus",
+   "provider": "ashby",
+   "slug": "infinitus",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 7,
+   "n_us": 4,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Interface",
+   "org_key": "interface",
+   "provider": "ashby",
+   "slug": "interface",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Julius AI",
+   "org_key": "juliusai",
+   "provider": "ashby",
+   "slug": "julius",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Kastle",
+   "org_key": "kastle",
+   "provider": "ashby",
+   "slug": "kastle",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 14,
+   "n_us": 13,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Legora",
+   "org_key": "legora",
+   "provider": "ashby",
+   "slug": "legora",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 273,
+   "n_us": 132,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Nabla",
+   "org_key": "nabla",
+   "provider": "ashby",
+   "slug": "nabla",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 19,
+   "n_us": 8,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Navier AI",
+   "org_key": "navierai",
+   "provider": "greenhouse",
+   "slug": "navierai",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Norm Ai",
+   "org_key": "normai",
+   "provider": "ashby",
+   "slug": "norm-ai",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 19,
+   "n_us": 18,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Notion",
+   "org_key": "notion",
+   "provider": "ashby",
+   "slug": "notion",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 130,
+   "n_us": 75,
+   "n_rel_us_est": 16,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Observe.AI",
+   "org_key": "observeai",
+   "provider": "greenhouse",
+   "slug": "observeai",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 14,
+   "n_us": 6,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Onyx",
+   "org_key": "onyx",
+   "provider": "ashby",
+   "slug": "onyx",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Paradigm",
+   "org_key": "paradigm",
+   "provider": "ashby",
+   "slug": "paradigm",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 4,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Parloa",
+   "org_key": "parloa",
+   "provider": "greenhouse",
+   "slug": "parloa",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 44,
+   "n_us": 18,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Pharos",
+   "org_key": "pharos",
+   "provider": "ashby",
+   "slug": "pharos",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "PhysicsX",
+   "org_key": "physicsx",
+   "provider": "greenhouse",
+   "slug": "physicsx",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 42,
+   "n_us": 15,
+   "n_rel_us_est": 5,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Pika",
+   "org_key": "pika",
+   "provider": "ashby",
+   "slug": "pika",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 14,
+   "n_us": 14,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Point One",
+   "org_key": "pointone",
+   "provider": "ashby",
+   "slug": "pointone",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 13,
+   "n_us": 13,
+   "n_rel_us_est": 3,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Primer",
+   "org_key": "primer",
+   "provider": "ashby",
+   "slug": "primer",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 26,
+   "n_us": 11,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Pulse",
+   "org_key": "pulse",
+   "provider": "ashby",
+   "slug": "pulse",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 10,
+   "n_us": 10,
+   "n_rel_us_est": 5,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Rad AI",
+   "org_key": "radai",
+   "provider": "ashby",
+   "slug": "radai",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 19,
+   "n_us": 19,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Ramp",
+   "org_key": "ramp",
+   "provider": "ashby",
+   "slug": "ramp",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 158,
+   "n_us": 140,
+   "n_rel_us_est": 25,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Rivet",
+   "org_key": "rivet",
+   "provider": "ashby",
+   "slug": "rivet",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 29,
+   "n_us": 29,
+   "n_rel_us_est": 15,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Runway ML",
+   "org_key": "runwayml",
+   "provider": "ashby",
+   "slug": "runway-ml",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 44,
+   "n_us": 23,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "SalesPatriot",
+   "org_key": "salespatriot",
+   "provider": "ashby",
+   "slug": "salespatriot",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 5,
+   "n_us": 4,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Shepherd",
+   "org_key": "shepherd",
+   "provider": "ashby",
+   "slug": "shepherd",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 21,
+   "n_us": 21,
+   "n_rel_us_est": 5,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Shield AI",
+   "org_key": "shieldai",
+   "provider": "lever",
+   "slug": "shieldai",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 587,
+   "n_us": 464,
+   "n_rel_us_est": 10,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Sphinx",
+   "org_key": "sphinx",
+   "provider": "ashby",
+   "slug": "sphinx",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 8,
+   "n_us": 8,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Spur",
+   "org_key": "spur",
+   "provider": "ashby",
+   "slug": "spur",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Stack AI",
+   "org_key": "stackai",
+   "provider": "ashby",
+   "slug": "stack-ai",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 22,
+   "n_us": 14,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Suki AI",
+   "org_key": "sukiai",
+   "provider": "greenhouse",
+   "slug": "suki",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 13,
+   "n_us": 8,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Suno",
+   "org_key": "suno",
+   "provider": "ashby",
+   "slug": "suno",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 62,
+   "n_us": 59,
+   "n_rel_us_est": 5,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Tavily",
+   "org_key": "tavily",
+   "provider": "ashby",
+   "slug": "tavily",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 18,
+   "n_us": 7,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Tavus",
+   "org_key": "tavus",
+   "provider": "ashby",
+   "slug": "tavus",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 15,
+   "n_us": 12,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Tennr",
+   "org_key": "tennr",
+   "provider": "ashby",
+   "slug": "tennr",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 26,
+   "n_us": 23,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Usul",
+   "org_key": "usul",
+   "provider": "ashby",
+   "slug": "usul",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 6,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Vannevar Labs",
+   "org_key": "vannevarlabs",
+   "provider": "greenhouse",
+   "slug": "vannevarlabs",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 31,
+   "n_us": 15,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Vera Health",
+   "org_key": "verahealth",
+   "provider": "ashby",
+   "slug": "verahealth",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 11,
+   "n_us": 8,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Weave (FDE board)",
+   "org_key": "weave",
+   "provider": "greenhouse",
+   "slug": "weave",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 7,
+   "n_us": 7,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "You.com",
+   "org_key": "youcom",
+   "provider": "greenhouse",
+   "slug": "youcom",
+   "lane": "applied_ai",
+   "tier": 2,
+   "n_jobs": 7,
+   "n_us": 7,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Absci",
+   "org_key": "absci",
+   "provider": "ashby",
+   "slug": "absci",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 6,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Altos Labs",
+   "org_key": "altoslabs",
+   "provider": "greenhouse",
+   "slug": "altoslabs",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 19,
+   "n_us": 18,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Arc Institute",
+   "org_key": "arcinstitute",
+   "provider": "greenhouse",
+   "slug": "arcinstitute",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 23,
+   "n_us": 23,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Asimov",
+   "org_key": "asimov",
+   "provider": "ashby",
+   "slug": "asimov",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 5,
+   "n_us": 5,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Chan Zuckerberg Initiative",
+   "org_key": "chanzuckerberginitiative",
+   "provider": "greenhouse",
+   "slug": "chanzuckerberginitiative",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 11,
+   "n_us": 11,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Dyno Therapeutics",
+   "org_key": "dynotherapeutics",
+   "provider": "greenhouse",
+   "slug": "dynotherapeutics",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Enveda",
+   "org_key": "enveda",
+   "provider": "lever",
+   "slug": "enveda",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 11,
+   "n_us": 1,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Formation Bio",
+   "org_key": "formationbio",
+   "provider": "greenhouse",
+   "slug": "formationbio",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 23,
+   "n_us": 23,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Generate Biomedicines",
+   "org_key": "generatebiomedicines",
+   "provider": "greenhouse",
+   "slug": "generatebiomedicines",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 17,
+   "n_us": 11,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Ginkgo Bioworks",
+   "org_key": "ginkgobioworks",
+   "provider": "greenhouse",
+   "slug": "ginkgobioworks",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 20,
+   "n_us": 20,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Inceptive",
+   "org_key": "inceptive",
+   "provider": "greenhouse",
+   "slug": "inceptive",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 11,
+   "n_us": 9,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "insitro",
+   "org_key": "insitro",
+   "provider": "ashby",
+   "slug": "insitro",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 15,
+   "n_us": 15,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Isomorphic Labs",
+   "org_key": "isomorphiclabs",
+   "provider": "greenhouse",
+   "slug": "isomorphiclabs",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 32,
+   "n_us": 14,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Manifold Bio",
+   "org_key": "manifoldbio",
+   "provider": "greenhouse",
+   "slug": "manifoldbio",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 7,
+   "n_us": 7,
+   "n_rel_us_est": 2,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "New Limit",
+   "org_key": "newlimit",
+   "provider": "greenhouse",
+   "slug": "newlimit",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 13,
+   "n_us": 13,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Noetik",
+   "org_key": "noetik",
+   "provider": "greenhouse",
+   "slug": "noetik",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 5,
+   "n_us": 4,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Recursion",
+   "org_key": "recursionpharmaceuticals",
+   "provider": "greenhouse",
+   "slug": "recursionpharmaceuticals",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 16,
+   "n_us": 13,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "St. Jude Children's Research Hospital",
+   "org_key": "stjude",
+   "provider": "workday",
+   "slug": "stjude:wd1:STJUDE",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 208,
+   "n_us": null,
+   "n_rel_us_est": null,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Tabula Bio",
+   "org_key": "tabulabio",
+   "provider": "ashby",
+   "slug": "tabulabio",
+   "lane": "bio_ml",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "AgentMail",
+   "org_key": "agentmail",
+   "provider": "ashby",
+   "slug": "agentmail",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 6,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "OpenHands (All Hands AI)",
+   "org_key": "allhandsai",
+   "provider": "ashby",
+   "slug": "openhands",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 1,
+   "n_us": 1,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Apollo Research",
+   "org_key": "apolloresearch",
+   "provider": "lever",
+   "slug": "apolloresearch",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 14,
+   "n_us": 12,
+   "n_rel_us_est": 8,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Blacksmith",
+   "org_key": "blacksmith",
+   "provider": "ashby",
+   "slug": "blacksmith",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 19,
+   "n_us": 19,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Blaxel",
+   "org_key": "blaxel",
+   "provider": "ashby",
+   "slug": "blaxel",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Capy",
+   "org_key": "capy",
+   "provider": "ashby",
+   "slug": "capy",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 0,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Cline",
+   "org_key": "cline",
+   "provider": "greenhouse",
+   "slug": "cline",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "CodeRabbit",
+   "org_key": "coderabbit",
+   "provider": "ashby",
+   "slug": "coderabbit",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 42,
+   "n_us": 34,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Composio",
+   "org_key": "composio",
+   "provider": "ashby",
+   "slug": "composio",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 28,
+   "n_us": 1,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Conductor",
+   "org_key": "conductor",
+   "provider": "ashby",
+   "slug": "conductor",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "E2B",
+   "org_key": "e2b",
+   "provider": "ashby",
+   "slug": "e2b",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 12,
+   "n_us": 8,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Epoch AI",
+   "org_key": "epochai",
+   "provider": "lever",
+   "slug": "epoch-ai",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 10,
+   "n_us": 10,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Firecrawl",
+   "org_key": "firecrawl",
+   "provider": "ashby",
+   "slug": "firecrawl",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 31,
+   "n_us": 31,
+   "n_rel_us_est": 7,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Hex",
+   "org_key": "hex",
+   "provider": "ashby",
+   "slug": "hex",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 3,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Labelbox",
+   "org_key": "labelbox",
+   "provider": "greenhouse",
+   "slug": "labelbox",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 10,
+   "n_us": 9,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Letta",
+   "org_key": "letta",
+   "provider": "ashby",
+   "slug": "letta",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Mastra",
+   "org_key": "mastra",
+   "provider": "ashby",
+   "slug": "mastra",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 1,
+   "n_us": 0,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Mem0",
+   "org_key": "mem0",
+   "provider": "ashby",
+   "slug": "mem0",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 2,
+   "n_us": 2,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Mintlify",
+   "org_key": "mintlify",
+   "provider": "ashby",
+   "slug": "mintlify",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 12,
+   "n_us": 12,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Momentic",
+   "org_key": "momentic",
+   "provider": "ashby",
+   "slug": "momentic",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "PostHog",
+   "org_key": "posthog",
+   "provider": "ashby",
+   "slug": "posthog",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 8,
+   "n_us": 2,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Relace",
+   "org_key": "relace",
+   "provider": "ashby",
+   "slug": "relace",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 6,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Sazabi",
+   "org_key": "sazabi",
+   "provider": "ashby",
+   "slug": "sazabi",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 8,
+   "n_us": 8,
+   "n_rel_us_est": 3,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Sim",
+   "org_key": "sim",
+   "provider": "ashby",
+   "slug": "sim",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 5,
+   "n_us": 5,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Supabase",
+   "org_key": "supabase",
+   "provider": "ashby",
+   "slug": "supabase",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 55,
+   "n_us": 6,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Surge AI",
+   "org_key": "surgeai",
+   "provider": "ashby",
+   "slug": "surge-ai",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 28,
+   "n_us": 28,
+   "n_rel_us_est": 7,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Temporal",
+   "org_key": "temporal",
+   "provider": "ashby",
+   "slug": "temporal",
+   "lane": "devtools_eval",
+   "tier": 2,
+   "n_jobs": 63,
+   "n_us": 53,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Argonne National Laboratory",
+   "org_key": "argonne",
+   "provider": "workday",
+   "slug": "argonne:wd1:Argonne_Careers",
+   "lane": "gov_lab",
+   "tier": 2,
+   "n_jobs": 92,
+   "n_us": null,
+   "n_rel_us_est": null,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Brookhaven National Laboratory",
+   "org_key": "bnl",
+   "provider": "workday",
+   "slug": "bnl:wd1:Externa",
+   "lane": "gov_lab",
+   "tier": 2,
+   "n_jobs": 54,
+   "n_us": null,
+   "n_rel_us_est": null,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Legion Intelligence",
+   "org_key": "legionintelligence",
+   "provider": "greenhouse",
+   "slug": "legion",
+   "lane": "gov_lab",
+   "tier": 2,
+   "n_jobs": 16,
+   "n_us": 5,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "RAND Corporation",
+   "org_key": "rand",
+   "provider": "workday",
+   "slug": "rand:wd5:External_Career_Site",
+   "lane": "gov_lab",
+   "tier": 2,
+   "n_jobs": 8,
+   "n_us": null,
+   "n_rel_us_est": null,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Airtable",
+   "org_key": "airtable",
+   "provider": "greenhouse",
+   "slug": "airtable",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 3,
+   "n_us": 2,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Baton (Ryder)",
+   "org_key": "baton",
+   "provider": "greenhouse",
+   "slug": "baton",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 6,
+   "n_us": 6,
+   "n_rel_us_est": 4,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Brex",
+   "org_key": "brex",
+   "provider": "greenhouse",
+   "slug": "brex",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 259,
+   "n_us": 215,
+   "n_rel_us_est": 5,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Capital One",
+   "org_key": "capitalone",
+   "provider": "workday",
+   "slug": "capitalone:wd12:Capital_One",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 1864,
+   "n_us": null,
+   "n_rel_us_est": null,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "ClickHouse",
+   "org_key": "clickhouse",
+   "provider": "ashby",
+   "slug": "clickhouse",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 186,
+   "n_us": 68,
+   "n_rel_us_est": 6,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Constellation Space",
+   "org_key": "constellationspace",
+   "provider": "ashby",
+   "slug": "constellationspace",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 4,
+   "n_us": 4,
+   "n_rel_us_est": 2,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Datadog",
+   "org_key": "datadog",
+   "provider": "greenhouse",
+   "slug": "datadog",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 438,
+   "n_us": 209,
+   "n_rel_us_est": 4,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Figma",
+   "org_key": "figma",
+   "provider": "greenhouse",
+   "slug": "figma",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 165,
+   "n_us": 110,
+   "n_rel_us_est": 21,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Figure AI",
+   "org_key": "figureai",
+   "provider": "greenhouse",
+   "slug": "figureai",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 98,
+   "n_us": 81,
+   "n_rel_us_est": 19,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Gauss Labs",
+   "org_key": "gausslabs",
+   "provider": "lever",
+   "slug": "gausslabs",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 8,
+   "n_us": 3,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Instacart",
+   "org_key": "instacart",
+   "provider": "greenhouse",
+   "slug": "instacart",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 123,
+   "n_us": 121,
+   "n_rel_us_est": 3,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Kalshi",
+   "org_key": "kalshi",
+   "provider": "ashby",
+   "slug": "kalshi",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 43,
+   "n_us": 39,
+   "n_rel_us_est": 6,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Nuro",
+   "org_key": "nuro",
+   "provider": "greenhouse",
+   "slug": "nuro",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 106,
+   "n_us": 94,
+   "n_rel_us_est": 22,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Plaid",
+   "org_key": "plaid",
+   "provider": "ashby",
+   "slug": "plaid",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 123,
+   "n_us": 120,
+   "n_rel_us_est": 9,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Stripe",
+   "org_key": "stripe",
+   "provider": "greenhouse",
+   "slug": "stripe",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 703,
+   "n_us": 351,
+   "n_rel_us_est": 26,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Substrate",
+   "org_key": "substrate",
+   "provider": "ashby",
+   "slug": "substrate",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 7,
+   "n_us": 7,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Swayable",
+   "org_key": "swayable",
+   "provider": "greenhouse",
+   "slug": "swayable",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 15,
+   "n_us": 13,
+   "n_rel_us_est": 1,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Waymo",
+   "org_key": "waymo",
+   "provider": "greenhouse",
+   "slug": "waymo",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 360,
+   "n_us": 312,
+   "n_rel_us_est": 22,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Zoox",
+   "org_key": "zoox",
+   "provider": "lever",
+   "slug": "zoox",
+   "lane": "other_fit",
+   "tier": 2,
+   "n_jobs": 242,
+   "n_us": 240,
+   "n_rel_us_est": 30,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "The Voleon Group",
+   "org_key": "voleon",
+   "provider": "ashby",
+   "slug": "voleon",
+   "lane": "quant_ml",
+   "tier": 2,
+   "n_jobs": 53,
+   "n_us": 44,
+   "n_rel_us_est": 4,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Q-CTRL",
+   "org_key": "qctrl",
+   "provider": "lever",
+   "slug": "q-ctrl",
+   "lane": "quantum",
+   "tier": 2,
+   "n_jobs": 9,
+   "n_us": 4,
+   "n_rel_us_est": 0,
+   "source": "new",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "Rigetti",
+   "org_key": "rigetti",
+   "provider": "lever",
+   "slug": "rigetti",
+   "lane": "quantum",
+   "tier": 2,
+   "n_jobs": 14,
+   "n_us": 14,
+   "n_rel_us_est": 0,
+   "source": "swarm",
+   "verified": "2026-09-28"
+  },
+  {
+   "org": "SandboxAQ",
+   "org_key": "sandboxaq",
+   "provider": "ashby",
+   "slug": "sandboxaq",
+   "lane": "quantum",
+   "tier": 2,
+   "n_jobs": 26,
+   "n_us": 21,
+   "n_rel_us_est": 1,
+   "source": "new",
+   "verified": "2026-09-28"
+  }
+ ],
+ "drop": [
+  {
+   "org_key": "10xgenomics",
+   "provider": "greenhouse",
+   "slug": "10xgenomics",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "160drivingacademy",
+   "provider": "smartrecruiters",
+   "slug": "160drivingacademy",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "1stamericannuclear",
+   "provider": "workable",
+   "slug": "1stamericannuclearco",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "3457thlender",
+   "provider": "workable",
+   "slug": "3457thlenderllc",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "3redpartners",
+   "provider": "greenhouse",
+   "slug": "3redpartners",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 8
+  },
+  {
+   "org_key": "4dmoleculartherapeutics",
+   "provider": "greenhouse",
+   "slug": "4dmoleculartherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 11
+  },
+  {
+   "org_key": "abbvie",
+   "provider": "smartrecruiters",
+   "slug": "abbvie",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "adam",
+   "provider": "recruitee",
+   "slug": "adam",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "adaptiveml",
+   "provider": "ashby",
+   "slug": "adaptive",
+   "reason": "slug collision: adaptive.build",
+   "n_jobs": 11
+  },
+  {
+   "org_key": "akebiatherapeutics",
+   "provider": "greenhouse",
+   "slug": "akebiatherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 11
+  },
+  {
+   "org_key": "akunacapital",
+   "provider": "greenhouse",
+   "slug": "akunacapital",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 41
+  },
+  {
+   "org_key": "alex",
+   "provider": "recruitee",
+   "slug": "alex",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "alicebob",
+   "provider": "lever",
+   "slug": "alice-bob",
+   "reason": "France-only",
+   "n_jobs": 27
+  },
+  {
+   "org_key": "alnylampharmaceuticals",
+   "provider": "greenhouse",
+   "slug": "alnylampharmaceuticals",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 100
+  },
+  {
+   "org_key": "amgen",
+   "provider": "workday",
+   "slug": "amgen:wd1:Careers",
+   "reason": "big-pharma Workday board (binding drop)",
+   "n_jobs": null
+  },
+  {
+   "org_key": "amperon",
+   "provider": "greenhouse",
+   "slug": "amperon",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "anara",
+   "provider": "ashby",
+   "slug": "anara",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "anyscale",
+   "provider": "lever",
+   "slug": "anyscale",
+   "reason": "duplicate of ashby:anyscale",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "aquabyte",
+   "provider": "lever",
+   "slug": "aquabyte",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "arcade",
+   "provider": "ashby",
+   "slug": "arcade",
+   "reason": "slug collision: arcade.software (not arcade.dev)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "archer",
+   "provider": "greenhouse",
+   "slug": "archer",
+   "reason": "off-lane: 0 relevant US early-career titles (1 jobs)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "archerlewisservices",
+   "provider": "greenhouse",
+   "slug": "archerlewisservicesllc",
+   "reason": "off-lane: 0 relevant US early-career titles (18 jobs)",
+   "n_jobs": 18
+  },
+  {
+   "org_key": "astrazeneca",
+   "provider": "workday",
+   "slug": "astrazeneca:wd3:Careers",
+   "reason": "big-pharma Workday board (binding drop)",
+   "n_jobs": null
+  },
+  {
+   "org_key": "atomicai",
+   "provider": "ashby",
+   "slug": "atomic",
+   "reason": "slug collision: Atomic VC",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "attendi",
+   "provider": "recruitee",
+   "slug": "attendi",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "attune",
+   "provider": "greenhouse",
+   "slug": "attune",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "aweber",
+   "provider": "greenhouse",
+   "slug": "aweber",
+   "reason": "off-lane: 0 relevant US early-career titles (6 jobs)",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "axiom",
+   "provider": "greenhouse",
+   "slug": "axiom",
+   "reason": "slug collision: Axiom (Belfast/Chicago services co), not the AI startup",
+   "n_jobs": 18
+  },
+  {
+   "org_key": "b2c2",
+   "provider": "greenhouse",
+   "slug": "b2c2",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "basalt",
+   "provider": "recruitee",
+   "slug": "basalt",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "basis",
+   "provider": "lever",
+   "slug": "basis",
+   "reason": "slug collision: Basis (ad agency)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "baton",
+   "provider": "ashby",
+   "slug": "baton",
+   "reason": "ambiguous slug (2 NYC jobs, unrelated to Baton/Ryder GH board)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "beigene",
+   "provider": "smartrecruiters",
+   "slug": "beigene",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "belvederetrading",
+   "provider": "lever",
+   "slug": "belvederetrading",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 21
+  },
+  {
+   "org_key": "blaze",
+   "provider": "workable",
+   "slug": "blaze",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "blue",
+   "provider": "lever",
+   "slug": "blue",
+   "reason": "off-lane: 0 relevant US early-career titles (10 jobs)",
+   "n_jobs": 10
+  },
+  {
+   "org_key": "bondopco",
+   "provider": "greenhouse",
+   "slug": "bondopcollc",
+   "reason": "off-lane: 0 relevant US early-career titles (17 jobs)",
+   "n_jobs": 17
+  },
+  {
+   "org_key": "bostonmedicalcenter",
+   "provider": "smartrecruiters",
+   "slug": "bostonmedicalcenter",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "brigit",
+   "provider": "ashby",
+   "slug": "brigit",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 17
+  },
+  {
+   "org_key": "bristolmyerssquibb",
+   "provider": "workday",
+   "slug": "bristolmyerssquibb:wd5:BMS",
+   "reason": "big-pharma Workday board (binding drop)",
+   "n_jobs": null
+  },
+  {
+   "org_key": "butter",
+   "provider": "ashby",
+   "slug": "butter",
+   "reason": "no US postings (1 jobs, all non-US)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "cactus",
+   "provider": "workable",
+   "slug": "cactus",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "careswift",
+   "provider": "ashby",
+   "slug": "careswift",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "castletontower",
+   "provider": "ashby",
+   "slug": "castletontower",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "cedar",
+   "provider": "ashby",
+   "slug": "cedar",
+   "reason": "off-lane: 0 relevant US early-career titles (3 jobs)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "celerocommunications",
+   "provider": "greenhouse",
+   "slug": "celerocommunicationsinc",
+   "reason": "off-lane: 0 relevant US early-career titles (25 jobs)",
+   "n_jobs": 25
+  },
+  {
+   "org_key": "centralize",
+   "provider": "ashby",
+   "slug": "centralize",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "certifyos",
+   "provider": "ashby",
+   "slug": "certifyos",
+   "reason": "off-lane: 0 relevant US early-career titles (13 jobs)",
+   "n_jobs": 13
+  },
+  {
+   "org_key": "cescolimited",
+   "provider": "smartrecruiters",
+   "slug": "cescolimited",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "chestnut",
+   "provider": "ashby",
+   "slug": "chestnut",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "chime",
+   "provider": "greenhouse",
+   "slug": "chime",
+   "reason": "off-lane for target lanes (only 9 generic SWE/ops matches)",
+   "n_jobs": 61
+  },
+  {
+   "org_key": "clara",
+   "provider": "greenhouse",
+   "slug": "clara",
+   "reason": "no US postings (135 jobs, all non-US)",
+   "n_jobs": 135
+  },
+  {
+   "org_key": "clera",
+   "provider": "ashby",
+   "slug": "clera",
+   "reason": "AI recruiting platform; high-volume sales/EU postings (ghost-job risk)",
+   "n_jobs": 287
+  },
+  {
+   "org_key": "clevelandclinicfoundation",
+   "provider": "smartrecruiters",
+   "slug": "clevelandclinicfoundation",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "clickhouse",
+   "provider": "greenhouse",
+   "slug": "clickhouse",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "climateai",
+   "provider": "greenhouse",
+   "slug": "climateai",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "climatex",
+   "provider": "greenhouse",
+   "slug": "climatex",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "comena",
+   "provider": "ashby",
+   "slug": "comena",
+   "reason": "no US postings (6 jobs, all non-US)",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "conduit",
+   "provider": "ashby",
+   "slug": "conduit",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "conveo",
+   "provider": "ashby",
+   "slug": "conveo",
+   "reason": "off-lane: 0 relevant US early-career titles (16 jobs)",
+   "n_jobs": 16
+  },
+  {
+   "org_key": "corcepttherapeutics",
+   "provider": "greenhouse",
+   "slug": "corcepttherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 77
+  },
+  {
+   "org_key": "cosuno",
+   "provider": "ashby",
+   "slug": "cosuno",
+   "reason": "no US postings (20 jobs, all non-US)",
+   "n_jobs": 20
+  },
+  {
+   "org_key": "coursera",
+   "provider": "greenhouse",
+   "slug": "coursera",
+   "reason": "off-lane: 0 relevant US early-career titles (19 jobs)",
+   "n_jobs": 19
+  },
+  {
+   "org_key": "coursera",
+   "provider": "recruitee",
+   "slug": "coursera",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "covergo",
+   "provider": "workable",
+   "slug": "covergo",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "cradlebio",
+   "provider": "ashby",
+   "slug": "cradlebio",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "creditgenie",
+   "provider": "ashby",
+   "slug": "creditgenie",
+   "reason": "off-lane: 0 relevant US early-career titles (13 jobs)",
+   "n_jobs": 13
+  },
+  {
+   "org_key": "crow",
+   "provider": "recruitee",
+   "slug": "crow",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "dataleap",
+   "provider": "ashby",
+   "slug": "dataleap",
+   "reason": "off-lane: 0 relevant US early-career titles (6 jobs)",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "delinea",
+   "provider": "ashby",
+   "slug": "delinea",
+   "reason": "off-lane: 0 relevant US early-career titles (87 jobs)",
+   "n_jobs": 87
+  },
+  {
+   "org_key": "dex",
+   "provider": "ashby",
+   "slug": "dex",
+   "reason": "no US postings (4 jobs, all non-US)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "dhigroup",
+   "provider": "greenhouse",
+   "slug": "dhigroupinc",
+   "reason": "off-lane: 0 relevant US early-career titles (5 jobs)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "dianthustherapeutics",
+   "provider": "greenhouse",
+   "slug": "dianthustherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "diligencesquared",
+   "provider": "ashby",
+   "slug": "diligencesquared",
+   "reason": "off-lane: 0 relevant US early-career titles (5 jobs)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "disco",
+   "provider": "greenhouse",
+   "slug": "disco",
+   "reason": "off-lane: 0 relevant US early-career titles (35 jobs)",
+   "n_jobs": 35
+  },
+  {
+   "org_key": "distro",
+   "provider": "lever",
+   "slug": "distro",
+   "reason": "off-lane for target lanes (only 2 generic SWE/ops matches)",
+   "n_jobs": 260
+  },
+  {
+   "org_key": "doublezero",
+   "provider": "ashby",
+   "slug": "doublezero",
+   "reason": "no US postings (5 jobs, all non-US)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "drweng",
+   "provider": "greenhouse",
+   "slug": "drweng",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 167
+  },
+  {
+   "org_key": "duolingo",
+   "provider": "greenhouse",
+   "slug": "duolingo",
+   "reason": "off-lane: 0 relevant US early-career titles (83 jobs)",
+   "n_jobs": 83
+  },
+  {
+   "org_key": "dynetherapeutics",
+   "provider": "greenhouse",
+   "slug": "dynetherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 64
+  },
+  {
+   "org_key": "electronx",
+   "provider": "ashby",
+   "slug": "electronx",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "ember",
+   "provider": "recruitee",
+   "slug": "ember",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "essentialai",
+   "provider": "greenhouse",
+   "slug": "essential",
+   "reason": "slug collision: Essential Anesthesia",
+   "n_jobs": 83
+  },
+  {
+   "org_key": "everlaw",
+   "provider": "greenhouse",
+   "slug": "everlaw",
+   "reason": "off-lane for target lanes (only 2 generic SWE/ops matches)",
+   "n_jobs": 40
+  },
+  {
+   "org_key": "evolve",
+   "provider": "ashby",
+   "slug": "evolve",
+   "reason": "UK recruitment agency",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "farai",
+   "provider": "lever",
+   "slug": "far-ai",
+   "reason": "1 posting only",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "fatetherapeutics",
+   "provider": "lever",
+   "slug": "fatetherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "finto",
+   "provider": "ashby",
+   "slug": "finto",
+   "reason": "no US postings (7 jobs, all non-US)",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "firststreet",
+   "provider": "ashby",
+   "slug": "firststreet",
+   "reason": "off-lane: 0 relevant US early-career titles (4 jobs)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "fleetline",
+   "provider": "ashby",
+   "slug": "fleetline",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "flowtel",
+   "provider": "ashby",
+   "slug": "flowtel",
+   "reason": "off-lane: 0 relevant US early-career titles (1 jobs)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "flowtraders",
+   "provider": "greenhouse",
+   "slug": "flowtraders",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 47
+  },
+  {
+   "org_key": "foresight",
+   "provider": "ashby",
+   "slug": "foresight",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "fulcrum",
+   "provider": "ashby",
+   "slug": "fulcrum",
+   "reason": "slug collision: Sydney property co",
+   "n_jobs": 10
+  },
+  {
+   "org_key": "fulcrum",
+   "provider": "recruitee",
+   "slug": "fulcrum",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "fuse",
+   "provider": "ashby",
+   "slug": "fuse",
+   "reason": "off-lane: 0 relevant US early-career titles (37 jobs)",
+   "n_jobs": 37
+  },
+  {
+   "org_key": "futo",
+   "provider": "lever",
+   "slug": "futo",
+   "reason": "off-lane: 0 relevant US early-career titles (3 jobs)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "galileo",
+   "provider": "greenhouse",
+   "slug": "galileo",
+   "reason": "slug collision: unrelated Texas employer",
+   "n_jobs": 14
+  },
+  {
+   "org_key": "garage",
+   "provider": "ashby",
+   "slug": "garage",
+   "reason": "off-lane for target lanes (only 2 generic SWE/ops matches)",
+   "n_jobs": 14
+  },
+  {
+   "org_key": "generallegalllp",
+   "provider": "greenhouse",
+   "slug": "generallegalllp",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 13
+  },
+  {
+   "org_key": "genevatrading",
+   "provider": "greenhouse",
+   "slug": "genevatrading",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 15
+  },
+  {
+   "org_key": "gilead",
+   "provider": "workday",
+   "slug": "gilead:wd1:gileadcareers",
+   "reason": "big-pharma Workday board (binding drop)",
+   "n_jobs": null
+  },
+  {
+   "org_key": "gohfr",
+   "provider": "smartrecruiters",
+   "slug": "gohfrinc",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "graphite",
+   "provider": "ashby",
+   "slug": "graphite",
+   "reason": "ambiguous identity (no website); Graphite dev tool acquired",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "grazemate",
+   "provider": "ashby",
+   "slug": "grazemate",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "gsrmarkets",
+   "provider": "greenhouse",
+   "slug": "gsrmarkets",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "guild",
+   "provider": "greenhouse",
+   "slug": "guild",
+   "reason": "slug collision: Guild Education",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "handshake",
+   "provider": "ashby",
+   "slug": "handshake",
+   "reason": "AI-trainer contract gig marketplace postings (ghost-job/gig risk)",
+   "n_jobs": 73
+  },
+  {
+   "org_key": "handshake",
+   "provider": "greenhouse",
+   "slug": "handshake",
+   "reason": "AI-trainer contract gig marketplace postings (ghost-job/gig risk)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "harvarduniversity",
+   "provider": "smartrecruiters",
+   "slug": "harvarduniversity",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "hazel",
+   "provider": "ashby",
+   "slug": "hazel",
+   "reason": "data-eng only, off-lane",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "hazel",
+   "provider": "greenhouse",
+   "slug": "hazel",
+   "reason": "slug collision: Hazel Health therapists",
+   "n_jobs": 20
+  },
+  {
+   "org_key": "hexa",
+   "provider": "ashby",
+   "slug": "hexa",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 22
+  },
+  {
+   "org_key": "humwork",
+   "provider": "recruitee",
+   "slug": "humwork",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "hypercubic",
+   "provider": "ashby",
+   "slug": "hypercubic",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "hyperspell",
+   "provider": "ashby",
+   "slug": "hyperspell",
+   "reason": "off-lane: 0 relevant US early-career titles (1 jobs)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "iceye",
+   "provider": "ashby",
+   "slug": "iceye",
+   "reason": "no US postings (190 jobs, all non-US)",
+   "n_jobs": 190
+  },
+  {
+   "org_key": "imc",
+   "provider": "greenhouse",
+   "slug": "imc",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 170
+  },
+  {
+   "org_key": "imt",
+   "provider": "greenhouse",
+   "slug": "imt",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "incyte",
+   "provider": "smartrecruiters",
+   "slug": "incytecorporation",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "infera",
+   "provider": "ashby",
+   "slug": "infera",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "infinite",
+   "provider": "ashby",
+   "slug": "infinite",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "innate",
+   "provider": "ashby",
+   "slug": "innate",
+   "reason": "off-lane: 0 relevant US early-career titles (4 jobs)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "insitro",
+   "provider": "greenhouse",
+   "slug": "insitro",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "invisibletechnologies",
+   "provider": "greenhouse",
+   "slug": "invisibletech",
+   "reason": "contract gig marketplace postings (ghost-job/gig risk)",
+   "n_jobs": 18
+  },
+  {
+   "org_key": "jeevyfabrication",
+   "provider": "ashby",
+   "slug": "jeevyfabrication",
+   "reason": "off-lane: 0 relevant US early-career titles (3 jobs)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "journee",
+   "provider": "greenhouse",
+   "slug": "journee",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "jumptrading",
+   "provider": "greenhouse",
+   "slug": "jumptrading",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 111
+  },
+  {
+   "org_key": "jumptradingcheck",
+   "provider": "greenhouse",
+   "slug": "jumptrading",
+   "reason": "trading desk not in allowlist",
+   "n_jobs": 111
+  },
+  {
+   "org_key": "juno",
+   "provider": "greenhouse",
+   "slug": "juno",
+   "reason": "off-lane: 0 relevant US early-career titles (12 jobs)",
+   "n_jobs": 12
+  },
+  {
+   "org_key": "kailera",
+   "provider": "greenhouse",
+   "slug": "kailera",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 20
+  },
+  {
+   "org_key": "kalshi",
+   "provider": "greenhouse",
+   "slug": "kalshi",
+   "reason": "duplicate of ashby:kalshi",
+   "n_jobs": 28
+  },
+  {
+   "org_key": "kernel",
+   "provider": "ashby",
+   "slug": "kernel",
+   "reason": "no US postings (8 jobs, all non-US)",
+   "n_jobs": 8
+  },
+  {
+   "org_key": "kettle",
+   "provider": "greenhouse",
+   "slug": "kettle",
+   "reason": "off-lane: 0 relevant US early-career titles (15 jobs)",
+   "n_jobs": 15
+  },
+  {
+   "org_key": "keyrock",
+   "provider": "ashby",
+   "slug": "keyrock",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 10
+  },
+  {
+   "org_key": "kinelo",
+   "provider": "greenhouse",
+   "slug": "kinelo",
+   "reason": "off-lane: 0 relevant US early-career titles (1 jobs)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "kog",
+   "provider": "ashby",
+   "slug": "kog",
+   "reason": "no US postings (1 jobs, all non-US)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "kpisolutions",
+   "provider": "recruitee",
+   "slug": "kpisolutions",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "krakentech",
+   "provider": "ashby",
+   "slug": "krakentech",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 60
+  },
+  {
+   "org_key": "linear",
+   "provider": "ashby",
+   "slug": "linear",
+   "reason": "no US postings (30 jobs, all non-US)",
+   "n_jobs": 30
+  },
+  {
+   "org_key": "lucis",
+   "provider": "ashby",
+   "slug": "lucis",
+   "reason": "no US postings (13 jobs, all non-US)",
+   "n_jobs": 13
+  },
+  {
+   "org_key": "lyra",
+   "provider": "smartrecruiters",
+   "slug": "lyra",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "lyst",
+   "provider": "smartrecruiters",
+   "slug": "lyst",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "lyst",
+   "provider": "workable",
+   "slug": "lyst",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "magiceden",
+   "provider": "ashby",
+   "slug": "magiceden",
+   "reason": "off-lane: 0 relevant US early-career titles (5 jobs)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "magicleap",
+   "provider": "greenhouse",
+   "slug": "magicleap",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "mangodesk",
+   "provider": "ashby",
+   "slug": "mangodesk",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "mantis",
+   "provider": "greenhouse",
+   "slug": "mantis",
+   "reason": "off-lane: 0 relevant US early-career titles (6 jobs)",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "maplighttherapeutics",
+   "provider": "greenhouse",
+   "slug": "maplighttherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "mastercard",
+   "provider": "workday",
+   "slug": "mastercard:wd1:CorporateCareers",
+   "reason": "off-lane finance Workday board",
+   "n_jobs": null
+  },
+  {
+   "org_key": "maven",
+   "provider": "ashby",
+   "slug": "maven",
+   "reason": "no US postings (3 jobs, all non-US)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "mazetherapeutics",
+   "provider": "greenhouse",
+   "slug": "mazetherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 16
+  },
+  {
+   "org_key": "mbxbiosciences",
+   "provider": "greenhouse",
+   "slug": "mbxbiosciences",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 10
+  },
+  {
+   "org_key": "mercor",
+   "provider": "ashby",
+   "slug": "mercor",
+   "reason": "contract expert-gig marketplace postings (ghost-job/gig risk)",
+   "n_jobs": 114
+  },
+  {
+   "org_key": "mercura",
+   "provider": "ashby",
+   "slug": "mercura",
+   "reason": "no US postings (10 jobs, all non-US)",
+   "n_jobs": 10
+  },
+  {
+   "org_key": "mercura",
+   "provider": "ashby",
+   "slug": "mercura",
+   "reason": "Munich-only",
+   "n_jobs": 10
+  },
+  {
+   "org_key": "mesh",
+   "provider": "greenhouse",
+   "slug": "mesh",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 16
+  },
+  {
+   "org_key": "meteor",
+   "provider": "workable",
+   "slug": "meteor",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "minerva",
+   "provider": "ashby",
+   "slug": "minerva",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "mirantis",
+   "provider": "smartrecruiters",
+   "slug": "mirantis",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "mistral",
+   "provider": "lever",
+   "slug": "mistral",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "modus",
+   "provider": "ashby",
+   "slug": "modus",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 12
+  },
+  {
+   "org_key": "momentic",
+   "provider": "greenhouse",
+   "slug": "momentic",
+   "reason": "slug collision: STRONG Pilates franchise",
+   "n_jobs": 24
+  },
+  {
+   "org_key": "moss",
+   "provider": "ashby",
+   "slug": "moss",
+   "reason": "no US postings (26 jobs, all non-US)",
+   "n_jobs": 26
+  },
+  {
+   "org_key": "msd",
+   "provider": "workday",
+   "slug": "msd:wd5:SearchJobs",
+   "reason": "big-pharma Workday board (binding drop)",
+   "n_jobs": null
+  },
+  {
+   "org_key": "naturesbakery",
+   "provider": "greenhouse",
+   "slug": "naturesbakery",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "neuropace",
+   "provider": "greenhouse",
+   "slug": "neuropace",
+   "reason": "off-lane: 0 relevant US early-career titles (11 jobs)",
+   "n_jobs": 11
+  },
+  {
+   "org_key": "newton",
+   "provider": "greenhouse",
+   "slug": "newton",
+   "reason": "off-lane sales only",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "newton",
+   "provider": "lever",
+   "slug": "newton",
+   "reason": "Canada-only",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "nexus",
+   "provider": "greenhouse",
+   "slug": "nexus",
+   "reason": "off-lane: 0 relevant US early-career titles (1 jobs)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "nomicai",
+   "provider": "ashby",
+   "slug": "nomic",
+   "reason": "slug collision: nomic.bio",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "novartis",
+   "provider": "workday",
+   "slug": "novartis:wd3:Novartis_Careers",
+   "reason": "big-pharma Workday board (binding drop)",
+   "n_jobs": null
+  },
+  {
+   "org_key": "novig",
+   "provider": "ashby",
+   "slug": "novig",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 16
+  },
+  {
+   "org_key": "offdeal",
+   "provider": "ashby",
+   "slug": "offdeal",
+   "reason": "off-lane: 0 relevant US early-career titles (5 jobs)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "oldmissioncapital",
+   "provider": "greenhouse",
+   "slug": "oldmissioncapital",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 37
+  },
+  {
+   "org_key": "ontra",
+   "provider": "ashby",
+   "slug": "ontra",
+   "reason": "off-lane: 0 relevant US early-career titles (6 jobs)",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "openai",
+   "provider": "greenhouse",
+   "slug": "openai",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "opencall",
+   "provider": "ashby",
+   "slug": "opencall",
+   "reason": "off-lane: 0 relevant US early-career titles (4 jobs)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "opennote",
+   "provider": "ashby",
+   "slug": "opennote",
+   "reason": "no US postings (2 jobs, all non-US)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "optiverus",
+   "provider": "greenhouse",
+   "slug": "optiverus",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 168
+  },
+  {
+   "org_key": "orbitalmaterials",
+   "provider": "ashby",
+   "slug": "orbital",
+   "reason": "slug collision: orbital.tech",
+   "n_jobs": 22
+  },
+  {
+   "org_key": "origamics",
+   "provider": "ashby",
+   "slug": "origamics",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "osmosis",
+   "provider": "greenhouse",
+   "slug": "osmosis",
+   "reason": "off-lane: 0 relevant US early-career titles (7 jobs)",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "paradigm",
+   "provider": "greenhouse",
+   "slug": "paradigm",
+   "reason": "duplicate/general-application only; real board is ashby:paradigm",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "paragon",
+   "provider": "ashby",
+   "slug": "paragon",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "parallel",
+   "provider": "greenhouse",
+   "slug": "parallel",
+   "reason": "slug collision: Parallel Systems (rail autonomy), not Parallel Web Systems",
+   "n_jobs": 19
+  },
+  {
+   "org_key": "parallel",
+   "provider": "recruitee",
+   "slug": "parallel",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "parloa",
+   "provider": "ashby",
+   "slug": "parloa",
+   "reason": "EU board (0 US); use greenhouse:parloa",
+   "n_jobs": 47
+  },
+  {
+   "org_key": "patronusai",
+   "provider": "ashby",
+   "slug": "patronus",
+   "reason": "slug collision: Patronus Group",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "pdtpartners",
+   "provider": "greenhouse",
+   "slug": "pdtpartners",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 10
+  },
+  {
+   "org_key": "pdtpartners",
+   "provider": "lever",
+   "slug": "pdtpartners",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "pennylane",
+   "provider": "ashby",
+   "slug": "pennylane",
+   "reason": "slug collision: Pennylane SAS (French accounting SaaS), not Xanadu PennyLane",
+   "n_jobs": 153
+  },
+  {
+   "org_key": "pfizer",
+   "provider": "workday",
+   "slug": "pfizer:wd1:PfizerCareers",
+   "reason": "big-pharma Workday board (binding drop)",
+   "n_jobs": null
+  },
+  {
+   "org_key": "phonely",
+   "provider": "ashby",
+   "slug": "phonely",
+   "reason": "off-lane: 0 relevant US early-career titles (20 jobs)",
+   "n_jobs": 20
+  },
+  {
+   "org_key": "pivotrobotics",
+   "provider": "ashby",
+   "slug": "pivotrobotics",
+   "reason": "off-lane for target lanes (only 3 generic SWE/ops matches)",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "plaid",
+   "provider": "lever",
+   "slug": "plaid",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "plantingspace",
+   "provider": "ashby",
+   "slug": "plantingspace",
+   "reason": "no US postings (6 jobs, all non-US)",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "plume",
+   "provider": "greenhouse",
+   "slug": "plume",
+   "reason": "off-lane; non-US",
+   "n_jobs": 21
+  },
+  {
+   "org_key": "plume",
+   "provider": "lever",
+   "slug": "plume",
+   "reason": "off-lane (telehealth)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "point72",
+   "provider": "greenhouse",
+   "slug": "point72",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 217
+  },
+  {
+   "org_key": "polar",
+   "provider": "ashby",
+   "slug": "polar",
+   "reason": "no US postings (2 jobs, all non-US)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "polymarket",
+   "provider": "ashby",
+   "slug": "polymarket",
+   "reason": "off-lane for target lanes (only 2 generic SWE/ops matches)",
+   "n_jobs": 62
+  },
+  {
+   "org_key": "polymath",
+   "provider": "ashby",
+   "slug": "polymath",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "praxisprecisionmedicines",
+   "provider": "greenhouse",
+   "slug": "praxisprecisionmedicines",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 33
+  },
+  {
+   "org_key": "prenosis",
+   "provider": "recruitee",
+   "slug": "prenosis",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "prestigebiopharmalimited",
+   "provider": "smartrecruiters",
+   "slug": "prestigebiopharmalimited",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "prilenia",
+   "provider": "lever",
+   "slug": "prilenia",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "princetonuniversity",
+   "provider": "greenhouse",
+   "slug": "princetonuniversity",
+   "reason": "off-lane: 0 relevant US early-career titles (1 jobs)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "protillionbiosciences",
+   "provider": "greenhouse",
+   "slug": "protillionbiosciences",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "proton",
+   "provider": "greenhouse",
+   "slug": "proton",
+   "reason": "off-lane: 0 relevant US early-career titles (62 jobs)",
+   "n_jobs": 62
+  },
+  {
+   "org_key": "prox",
+   "provider": "ashby",
+   "slug": "prox",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "publicstorage",
+   "provider": "smartrecruiters",
+   "slug": "publicstorage",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "pulse",
+   "provider": "greenhouse",
+   "slug": "pulse",
+   "reason": "slug collision: UK NHS staffing agency (2.7k postings)",
+   "n_jobs": 2684
+  },
+  {
+   "org_key": "quadraturecapital",
+   "provider": "greenhouse",
+   "slug": "quadraturecapital",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "quberesearchandtechnologies",
+   "provider": "greenhouse",
+   "slug": "quberesearchandtechnologies",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 199
+  },
+  {
+   "org_key": "queue",
+   "provider": "workable",
+   "slug": "queueco",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "quidient",
+   "provider": "greenhouse",
+   "slug": "quidient",
+   "reason": "off-lane: 0 relevant US early-career titles (7 jobs)",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "radixark",
+   "provider": "greenhouse",
+   "slug": "radixark",
+   "reason": "duplicate of ashby:radixark",
+   "n_jobs": 20
+  },
+  {
+   "org_key": "radixuniversity",
+   "provider": "greenhouse",
+   "slug": "radixuniversity",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 8
+  },
+  {
+   "org_key": "reacher",
+   "provider": "ashby",
+   "slug": "reacher",
+   "reason": "no US postings (8 jobs, all non-US)",
+   "n_jobs": 8
+  },
+  {
+   "org_key": "recodetherapeutics",
+   "provider": "greenhouse",
+   "slug": "recodetherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "regeneron",
+   "provider": "workday",
+   "slug": "regeneron:wd1:Careers",
+   "reason": "big-pharma Workday board (binding drop)",
+   "n_jobs": null
+  },
+  {
+   "org_key": "relativity",
+   "provider": "greenhouse",
+   "slug": "relativity",
+   "reason": "off-lane for target lanes (only 5 generic SWE/ops matches)",
+   "n_jobs": 335
+  },
+  {
+   "org_key": "remote",
+   "provider": "greenhouse",
+   "slug": "remote",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "retrofit",
+   "provider": "greenhouse",
+   "slug": "retrofit",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "revi",
+   "provider": "lever",
+   "slug": "revi",
+   "reason": "off-lane: 0 relevant US early-career titles (8 jobs)",
+   "n_jobs": 8
+  },
+  {
+   "org_key": "roblox",
+   "provider": "greenhouse",
+   "slug": "roblox",
+   "reason": "off-lane for target lanes (only 11 generic SWE/ops matches)",
+   "n_jobs": 259
+  },
+  {
+   "org_key": "rowan",
+   "provider": "ashby",
+   "slug": "rowan",
+   "reason": "slug collision: Rowan Digital Infrastructure",
+   "n_jobs": 33
+  },
+  {
+   "org_key": "runway",
+   "provider": "ashby",
+   "slug": "runway",
+   "reason": "slug collision: Runway Financial; RunwayML is ashby:runway-ml",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "ryse",
+   "provider": "workable",
+   "slug": "ryse",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "ryvn",
+   "provider": "ashby",
+   "slug": "ryvn",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "sagecare",
+   "provider": "ashby",
+   "slug": "sagecare",
+   "reason": "no US postings (13 jobs, all non-US)",
+   "n_jobs": 13
+  },
+  {
+   "org_key": "sanofi",
+   "provider": "workday",
+   "slug": "sanofi:wd3:SanofiCareers",
+   "reason": "big-pharma Workday board (binding drop)",
+   "n_jobs": null
+  },
+  {
+   "org_key": "sarfezpharmaceuticals",
+   "provider": "smartrecruiters",
+   "slug": "sarfezpharmaceuticalsinc",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "saturn",
+   "provider": "ashby",
+   "slug": "saturn",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "schonfeld",
+   "provider": "greenhouse",
+   "slug": "schonfeld",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 79
+  },
+  {
+   "org_key": "sensei",
+   "provider": "greenhouse",
+   "slug": "sensei",
+   "reason": "off-lane: 0 relevant US early-career titles (7 jobs)",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "sentilink",
+   "provider": "ashby",
+   "slug": "sentilink",
+   "reason": "off-lane: 0 relevant US early-career titles (53 jobs)",
+   "n_jobs": 53
+  },
+  {
+   "org_key": "sidekick",
+   "provider": "ashby",
+   "slug": "sidekick",
+   "reason": "no US postings (2 jobs, all non-US)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "sieve",
+   "provider": "ashby",
+   "slug": "sieve",
+   "reason": "off-lane: 0 relevant US early-career titles (13 jobs)",
+   "n_jobs": 13
+  },
+  {
+   "org_key": "sila",
+   "provider": "lever",
+   "slug": "sila",
+   "reason": "off-lane: 0 relevant US early-career titles (220 jobs)",
+   "n_jobs": 220
+  },
+  {
+   "org_key": "smarterdx",
+   "provider": "greenhouse",
+   "slug": "smarterdx",
+   "reason": "off-lane: 0 relevant US early-career titles (5 jobs)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "sol",
+   "provider": "ashby",
+   "slug": "sol",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "solidroad",
+   "provider": "ashby",
+   "slug": "solidroad",
+   "reason": "off-lane: 0 relevant US early-career titles (7 jobs)",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "solva",
+   "provider": "ashby",
+   "slug": "solva",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "sourcegraph",
+   "provider": "greenhouse",
+   "slug": "sourcegraph91",
+   "reason": "no US postings",
+   "n_jobs": 8
+  },
+  {
+   "org_key": "spade",
+   "provider": "ashby",
+   "slug": "spade",
+   "reason": "off-lane: 0 relevant US early-career titles (12 jobs)",
+   "n_jobs": 12
+  },
+  {
+   "org_key": "spark",
+   "provider": "recruitee",
+   "slug": "spark",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "spur",
+   "provider": "workable",
+   "slug": "spur",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "squarepointcapital",
+   "provider": "greenhouse",
+   "slug": "squarepointcapital",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 88
+  },
+  {
+   "org_key": "stackblitz",
+   "provider": "greenhouse",
+   "slug": "stackblitz",
+   "reason": "no US postings",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "starcloud",
+   "provider": "greenhouse",
+   "slug": "starcloud",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "stickermule",
+   "provider": "ashby",
+   "slug": "stickermule",
+   "reason": "off-lane: 0 relevant US early-career titles (7 jobs)",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "stilta",
+   "provider": "ashby",
+   "slug": "stilta",
+   "reason": "off-lane: 0 relevant US early-career titles (4 jobs)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "stone",
+   "provider": "greenhouse",
+   "slug": "stone",
+   "reason": "no US postings (398 jobs, all non-US)",
+   "n_jobs": 398
+  },
+  {
+   "org_key": "studs",
+   "provider": "greenhouse",
+   "slug": "studsinc",
+   "reason": "off-lane: 0 relevant US early-career titles (69 jobs)",
+   "n_jobs": 69
+  },
+  {
+   "org_key": "summittherapeutics",
+   "provider": "greenhouse",
+   "slug": "summittherapeutics",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 77
+  },
+  {
+   "org_key": "sunlighttechnologies",
+   "provider": "smartrecruiters",
+   "slug": "sunlighttechnologiesinc",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "sunnydata",
+   "provider": "ashby",
+   "slug": "sunnydata",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 32
+  },
+  {
+   "org_key": "sunset",
+   "provider": "greenhouse",
+   "slug": "sunset",
+   "reason": "off-lane: 0 relevant US early-career titles (2 jobs)",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "superset",
+   "provider": "greenhouse",
+   "slug": "superset",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "superset",
+   "provider": "smartrecruiters",
+   "slug": "superset",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "symphony",
+   "provider": "greenhouse",
+   "slug": "symphony",
+   "reason": "off-lane: 0 relevant US early-career titles (19 jobs)",
+   "n_jobs": 19
+  },
+  {
+   "org_key": "tahoetherapeutics",
+   "provider": "lever",
+   "slug": "vevo",
+   "reason": "slug collision: Vevo (music video)",
+   "n_jobs": 3
+  },
+  {
+   "org_key": "talentpluto",
+   "provider": "workable",
+   "slug": "talentpluto",
+   "reason": "workable board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "tavily",
+   "provider": "greenhouse",
+   "slug": "tavily",
+   "reason": "duplicate of ashby:tavily",
+   "n_jobs": 10
+  },
+  {
+   "org_key": "teamworks",
+   "provider": "ashby",
+   "slug": "teamworks",
+   "reason": "off-lane for target lanes (only 2 generic SWE/ops matches)",
+   "n_jobs": 23
+  },
+  {
+   "org_key": "telli",
+   "provider": "ashby",
+   "slug": "telli",
+   "reason": "no US postings (22 jobs, all non-US)",
+   "n_jobs": 22
+  },
+  {
+   "org_key": "thalolabs",
+   "provider": "lever",
+   "slug": "thalolabs",
+   "reason": "off-lane: 0 relevant US early-career titles (1 jobs)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "touchmark",
+   "provider": "smartrecruiters",
+   "slug": "touchmark",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "towerresearchcapital",
+   "provider": "greenhouse",
+   "slug": "towerresearchcapital",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 91
+  },
+  {
+   "org_key": "transcendtherapeutics",
+   "provider": "greenhouse",
+   "slug": "transcendtherapeutics",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "transmarketgroup",
+   "provider": "greenhouse",
+   "slug": "transmarketgroup",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 18
+  },
+  {
+   "org_key": "trivenibio",
+   "provider": "lever",
+   "slug": "trivenibio",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 2
+  },
+  {
+   "org_key": "truffle",
+   "provider": "recruitee",
+   "slug": "truffle",
+   "reason": "recruitee board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "truthsystems",
+   "provider": "ashby",
+   "slug": "truthsystems",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "turing",
+   "provider": "greenhouse",
+   "slug": "turing",
+   "reason": "contract gig marketplace postings (ghost-job/gig risk)",
+   "n_jobs": 32
+  },
+  {
+   "org_key": "udemy",
+   "provider": "greenhouse",
+   "slug": "udemy",
+   "reason": "off-lane: 0 relevant US early-career titles (9 jobs)",
+   "n_jobs": 9
+  },
+  {
+   "org_key": "ultra",
+   "provider": "ashby",
+   "slug": "ultra",
+   "reason": "off-lane: 0 relevant US early-career titles (5 jobs)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "umojabiopharma",
+   "provider": "greenhouse",
+   "slug": "umojabiopharma",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 7
+  },
+  {
+   "org_key": "understoodcare",
+   "provider": "greenhouse",
+   "slug": "understoodcare",
+   "reason": "off-lane: 0 relevant US early-career titles (4 jobs)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "universityofnevadareno",
+   "provider": "smartrecruiters",
+   "slug": "universityofnevadareno",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "universityofsouthflorida",
+   "provider": "smartrecruiters",
+   "slug": "universityofsouthflorida",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "unstructured",
+   "provider": "ashby",
+   "slug": "unstructured",
+   "reason": "no US postings",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "unusual",
+   "provider": "lever",
+   "slug": "unusual",
+   "reason": "off-lane: 0 relevant US early-career titles (9 jobs)",
+   "n_jobs": 9
+  },
+  {
+   "org_key": "uplane",
+   "provider": "ashby",
+   "slug": "uplane",
+   "reason": "off-lane for target lanes (only 1 generic SWE/ops matches)",
+   "n_jobs": 5
+  },
+  {
+   "org_key": "valkyrietrading",
+   "provider": "lever",
+   "slug": "valkyrietrading",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "vanguard",
+   "provider": "workday",
+   "slug": "vanguard:wd5:vanguard_external",
+   "reason": "off-lane finance Workday board",
+   "n_jobs": null
+  },
+  {
+   "org_key": "vibe",
+   "provider": "ashby",
+   "slug": "vibe",
+   "reason": "off-lane: 0 relevant US early-career titles (20 jobs)",
+   "n_jobs": 20
+  },
+  {
+   "org_key": "virbiotechnology",
+   "provider": "greenhouse",
+   "slug": "virbiotechnologyinc",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 19
+  },
+  {
+   "org_key": "virtu",
+   "provider": "greenhouse",
+   "slug": "virtu",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 50
+  },
+  {
+   "org_key": "visionlab",
+   "provider": "smartrecruiters",
+   "slug": "visionlab",
+   "reason": "smartrecruiters board off-lane / non-US / 0 relevant (provider not in fast lane)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "voleon",
+   "provider": "lever",
+   "slug": "voleon",
+   "reason": "dead: API returns 404 or empty board on 2026-09-28 (cross-provider slug duplicate or closed board)",
+   "n_jobs": 0
+  },
+  {
+   "org_key": "warp",
+   "provider": "ashby",
+   "slug": "warp",
+   "reason": "ambiguous: ashby:warp is Warp payroll (warp.co), GH warp unverified; not warp.dev",
+   "n_jobs": 21
+  },
+  {
+   "org_key": "warp",
+   "provider": "greenhouse",
+   "slug": "warp",
+   "reason": "ambiguous: ashby:warp is Warp payroll (warp.co), GH warp unverified; not warp.dev",
+   "n_jobs": 6
+  },
+  {
+   "org_key": "weave",
+   "provider": "ashby",
+   "slug": "weave",
+   "reason": "slug collision: Weave Communications (Utah dental SaaS)",
+   "n_jobs": 22
+  },
+  {
+   "org_key": "whitespace",
+   "provider": "greenhouse",
+   "slug": "whitespace",
+   "reason": "off-lane: 0 relevant US early-career titles (1 jobs)",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "xtxmarketstechnologies",
+   "provider": "greenhouse",
+   "slug": "xtxmarketstechnologies",
+   "reason": "trading desk not in the ML-heavy quant allowlist (Jane Street, HRT, Two Sigma, Citadel Securities, D. E. Shaw, Voleon)",
+   "n_jobs": 8
+  },
+  {
+   "org_key": "ycombinator",
+   "provider": "ashby",
+   "slug": "ycombinator",
+   "reason": "off-lane: 0 relevant US early-career titles (9 jobs)",
+   "n_jobs": 9
+  },
+  {
+   "org_key": "yesenergy",
+   "provider": "greenhouse",
+   "slug": "yesenergy",
+   "reason": "off-lane: 0 relevant US early-career titles (16 jobs)",
+   "n_jobs": 16
+  },
+  {
+   "org_key": "zed",
+   "provider": "ashby",
+   "slug": "zed",
+   "reason": "1 non-US posting",
+   "n_jobs": 1
+  },
+  {
+   "org_key": "zestyai",
+   "provider": "greenhouse",
+   "slug": "zestyai",
+   "reason": "off-lane: 0 relevant US early-career titles (4 jobs)",
+   "n_jobs": 4
+  },
+  {
+   "org_key": "zurabio",
+   "provider": "greenhouse",
+   "slug": "zurabioinc",
+   "reason": "biopharma/wet-lab/clinical postings; no computational-ML roles",
+   "n_jobs": 1
+  }
+ ],
+ "programs": [
+  {
+   "org": "Anthropic",
+   "name": "Anthropic Fellows Program - ML Systems & Reinforcement Learning",
+   "url": "https://job-boards.greenhouse.io/anthropic/jobs/5183051008",
+   "cadence": "rolling",
+   "notes": "Live GH posting 2026-09-28. 4-month funded fellowship (~$3,850/wk + compute), US remote-friendly; rolling cohorts. Best fit for Liam (vLLM/SLURM + RL/evals). Program page: https://alignment.anthropic.com/2025/anthropic-fellows-program-2026/"
+  },
+  {
+   "org": "Anthropic",
+   "name": "Anthropic Fellows Program - AI Safety & Security",
+   "url": "https://job-boards.greenhouse.io/anthropic/jobs/5183044008",
+   "cadence": "rolling",
+   "notes": "Live GH posting 2026-09-28. Scalable oversight, control, interpretability, model organisms; calibrated-judge eval work is directly relevant."
+  },
+  {
+   "org": "Anthropic",
+   "name": "Anthropic Fellows Program - The Anthropic Institute (Economics & Policy)",
+   "url": "https://job-boards.greenhouse.io/anthropic/jobs/5183053008",
+   "cadence": "rolling",
+   "notes": "Live GH posting 2026-09-28. Stats-heavy econ/policy track; secondary fit."
+  },
+  {
+   "org": "Lila Sciences",
+   "name": "AI Residency Program, Material Science (2026 Cohort)",
+   "url": "https://job-boards.greenhouse.io/lilasciences/jobs/4031379009",
+   "cadence": "annual",
+   "notes": "Live GH posting 2026-09-28. Cambridge, MA. Watch the lilasciences board for other residency tracks (life sciences)."
+  },
+  {
+   "org": "Normal Computing",
+   "name": "AI Research Resident",
+   "url": "https://jobs.ashbyhq.com/normalcomputing/975c754f-e5dd-4137-9e3e-63c81405d84f",
+   "cadence": "rolling",
+   "notes": "Live Ashby posting 2026-09-28. NYC/Silicon Valley (also London/Copenhagen - US locations only). Probabilistic/thermodynamic AI; strong fit for particle-filter/CuPy background."
+  },
+  {
+   "org": "Perplexity",
+   "name": "Perplexity Research Fellowship",
+   "url": "https://jobs.ashbyhq.com/perplexity/ab076e26-adf1-414f-a006-7b1bdc9247c8",
+   "cadence": "rolling",
+   "notes": "Live Ashby posting 2026-09-28. SF/Palo Alto/NYC. Perplexity also lists 'MTS (New Grad)' and 'MTS AI Products (Early Career)' - those belong in daily slots, not the digest."
+  },
+  {
+   "org": "Abundant",
+   "name": "Research Fellow",
+   "url": "https://jobs.ashbyhq.com/abundant/4da99916-c29b-49a2-8e2d-1964b1838e11",
+   "cadence": "rolling",
+   "notes": "Live Ashby posting 2026-09-28. SF. Small alignment-focused lab; verify stipend/term on page."
+  },
+  {
+   "org": "OpenAI",
+   "name": "OpenAI Residency",
+   "url": "https://openai.com/residency",
+   "cadence": "annual",
+   "notes": "Page is bot-blocked (HTTP 403 to curl) so not live-verified; cohort opens irregularly. Also on the ashby:openai board: 'Software Engineer, Applied Emerging Talent (2027)' https://jobs.ashbyhq.com/openai/55150071-fce8-48f5-aea4-14ed78b83511 (full-time, belongs in daily lane)."
+  },
+  {
+   "org": "Cohere Labs",
+   "name": "Cohere Labs Scholars Program",
+   "url": "https://cohere.com/research/scholars-program",
+   "cadence": "annual",
+   "notes": "Page verified 200. Remote, 8-month research program; application window typically opens once a year."
+  },
+  {
+   "org": "MATS",
+   "name": "ML Alignment & Theory Scholars (MATS)",
+   "url": "https://www.matsprogram.org",
+   "cadence": "annual",
+   "notes": "Page verified 200. Berkeley-based; multiple cohorts/yr (summer + winter). Stipend + compute; strong pipeline into labs."
+  },
+  {
+   "org": "Constellation",
+   "name": "Astra Fellowship",
+   "url": "https://www.constellation.org/programs/astra-fellowship",
+   "cadence": "annual",
+   "notes": "Page verified 200. Berkeley; AI safety fellowship with mentors from labs."
+  },
+  {
+   "org": "Apple",
+   "name": "Apple AIML Residency",
+   "url": "https://machinelearning.apple.com/work-with-us",
+   "cadence": "annual",
+   "notes": "Page verified 200. One-year residency; not on GH/Ashby/Lever so only reachable via this digest."
+  },
+  {
+   "org": "Allen Institute for AI (Ai2)",
+   "name": "Predoctoral Young Investigator (PYI)",
+   "url": "https://allenai.org/careers",
+   "cadence": "annual",
+   "notes": "Page verified 200. Seattle, 1-2 yr predoctoral research role for BS/MS grads."
+  },
+  {
+   "org": "Oak Ridge National Laboratory (ORAU)",
+   "name": "ORNL Post-Master's Research Associate Program",
+   "url": "http://www.orau.org/ORNL/post-masters/default.aspx",
+   "cadence": "rolling",
+   "notes": "For recent MS grads (within 5 yrs), no citizenship requirement. HPC/GPU (Frontier) + data science positions; a good fit for USACE/federal background."
+  },
+  {
+   "org": "ORISE (DOE)",
+   "name": "ORISE research participation (post-master's appointments across DOE labs)",
+   "url": "https://orise.orau.gov",
+   "cadence": "rolling",
+   "notes": "Page verified 200. Catalog of post-master's appointments at DOE/DoD labs."
+  },
+  {
+   "org": "Pacific Northwest National Laboratory",
+   "name": "PNNL Post-Master's Research Associate",
+   "url": "https://www.pnnl.gov/post-graduate-students",
+   "cadence": "rolling",
+   "notes": "Post-bachelor's/master's RA appointments; the AI/data-science groups hire from this track."
+  },
+  {
+   "org": "Sandia National Laboratories",
+   "name": "Sandia Year-Round / Post-Masters appointments",
+   "url": "https://www.sandia.gov/careers/career-possibilities/students-and-postdocs/",
+   "cadence": "rolling",
+   "notes": "Page verified 200. Clearance-track; US citizenship usually required."
+  },
+  {
+   "org": "Brookhaven National Laboratory",
+   "name": "BNL fellowships (Goldhaber etc.) and research associate roles",
+   "url": "https://bnl.wd1.myworkdayjobs.com/Externa",
+   "cadence": "annual",
+   "notes": "Workday board verified (54 postings). Goldhaber is PhD-level; watch for Research Associate roles in Computational Science Initiative."
+  },
+  {
+   "org": "U.S. OPM",
+   "name": "Presidential Management Fellows (PMF)",
+   "url": "https://www.pmf.gov",
+   "cadence": "annual",
+   "notes": "Page verified 200. For recent grad-degree holders (Liam eligible May 2026 +2 yrs). 2-yr federal fellowship; data-science/AI agency placements. Application window roughly once per year (fall)."
+  }
+ ],
+ "unresolved": [
+  {
+   "org": "Mistral AI (US)",
+   "note": "No GH/Ashby/Lever board found (lever:mistral empty; ashby/greenhouse variants 404). Careers at https://mistral.ai/careers/ (Palo Alto hub)."
+  },
+  {
+   "org": "Groq",
+   "note": "Uses Gem (jobs.gem.com/groq), showing 0 openings per search; not a supported provider."
+  },
+  {
+   "org": "Two Sigma / Citadel Securities / D. E. Shaw",
+   "note": "No public GH/Ashby/Lever board (own career sites). Allowlisted quant_ml firms that remain uncovered by the fast lane; consider a weekly manual check of their new-grad ML/infra pages."
+  },
+  {
+   "org": "Quantinuum / Infleqtion / Riverlane-US",
+   "note": "Quantinuum & Infleqtion not found on GH/Ashby/Lever. Riverlane found (greenhouse:riverlane) but mostly UK; only US (Boston) postings pass the filter."
+  },
+  {
+   "org": "EvolutionaryScale",
+   "note": "Merged into CZ Biohub; GH board empty - covered by greenhouse:biohub."
+  },
+  {
+   "org": "Hugging Face, Modular, Contextual AI, Weights & Biases (now CoreWeave), Windsurf (now Cognition), Augment Code, Humanloop, Replicate, Lepton, DeepInfra, Skild AI, Transluce, Redwood Research, Voltage Park, Hippocratic AI, 11x, Lindy, Browser Use",
+   "note": "No board found under tried slug variants (see boards/nc2.txt + nc3.txt). Several were acquired; W&B roles are on greenhouse:coreweave, Windsurf on ashby:cognition."
+  },
+  {
+   "org": "National labs (LLNL, LANL, ORNL, PNNL, Sandia, LBNL, NREL)",
+   "note": "Own ATS (Taleo/SuccessFactors/custom); not pollable. Argonne + Brookhaven Workday verified and included. Covered via programs digest."
+  }
+ ]
+}

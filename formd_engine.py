@@ -52,19 +52,44 @@ _SEC_USER_AGENT = os.environ.get("SEC_USER_AGENT") or (
 _HEADERS = {"User-Agent": _SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"}
 _EDGAR_SEMAPHORE = asyncio.Semaphore(8)
 
-# Industry groups worth tracking for a computational statistician.
+# Industry groups worth tracking for a computational statistician. EDGAR's
+# industryGroupType enum spells conjunctions "and", never "&" - the original
+# "&" entries here matched nothing (found 2026-08-24 against the live index).
 DEFAULT_INDUSTRY_GROUPS = {
     "Other Technology", "Computers", "Telecommunications",
     "Biotechnology", "Pharmaceuticals", "Other Health Care",
-    "Health Insurance", "Hospitals & Physicians",
-    "Investing", "Investment Banking", "Other Banking & Financial Services",
+    "Health Insurance", "Hospitals and Physicians",
+    "Investing", "Investment Banking", "Other Banking and Financial Services",
     "Insurance", "Energy Conservation", "Other Energy",
 }
 
 # Pooled funds and real-estate vehicles never hire statisticians.
 _EXCLUDED_GROUPS = {"Pooled Investment Fund", "Other Real Estate",
-                    "Residential", "Commercial", "REITS & Finance",
-                    "Construction", "Oil & Gas"}
+                    "Residential", "Commercial", "REITS and Finance",
+                    "Construction", "Oil and Gas"}
+
+# "Other" is what an AI lab calls itself: Prime Intellect's $85M raise (filed
+# 2026-07-01) self-classified as "Other" and died on the keep-list, twice -
+# nightly and 45-day backfill (found 2026-08-24). On that day's full index a
+# $10M floor kept exactly the one real company among 12 "Other" filings; the
+# other survivor was a fund vehicle with an "Indefinite" offering, so a stated
+# number is required.
+_OTHER_MIN_OFFERING = 10_000_000
+
+
+def _keep_industry(industry: str, total_offering, keep_groups: set,
+                   other_min: float) -> bool:
+    """Industry gate for one parsed filing."""
+    if industry in _EXCLUDED_GROUPS:
+        return False
+    if industry in keep_groups:
+        return True
+    if industry != "Other":
+        return False
+    try:
+        return float(total_offering) >= other_min
+    except (TypeError, ValueError):
+        return False
 
 
 def _doc_id(accession: str) -> str:
@@ -180,20 +205,24 @@ async def ingest_formd(session: aiohttp.ClientSession, cfg: dict) -> list:
                  for i in range(1, lookback + 1)]
     rows = [r for day in await asyncio.gather(*day_tasks) for r in day]
     print(f"[FormD] {len(rows)} Form D filings in the last {lookback} days")
+    if len(rows) > max_filings:
+        # rows are ordered newest day first, so the cap drops the oldest days.
+        print(f"[FormD] cap {max_filings} drops {len(rows) - max_filings} "
+              f"filings from the oldest day(s)")
     rows = rows[:max_filings]
 
     # ---- 2. Fetch + parse each filing --------------------------------------
     parsed = await asyncio.gather(*[_fetch_filing(session, r) for r in rows])
 
     # ---- 3. Industry filter --------------------------------------------------
+    other_min = float(cfg.get("formd_other_min_offering", _OTHER_MIN_OFFERING))
     docs = []
     for doc in parsed:
         if doc is None:
             continue
         industry = doc.pop("_industry")
-        if industry in _EXCLUDED_GROUPS:
-            continue
-        if industry not in keep_groups:
+        if not _keep_industry(industry, doc["extra"]["total_offering"],
+                              keep_groups, other_min):
             continue
         docs.append(doc)
     print(f"[FormD] {len(docs)} relevant raises after industry filter")

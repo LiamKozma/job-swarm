@@ -1031,6 +1031,18 @@ async def ingest_usajobs(session: aiohttp.ClientSession, cfg: dict) -> list:
                     salary = f"${lo:,.0f}" + (f" - ${hi:,.0f}" if hi > lo else "")
                 break
             ua_details = (d.get("UserArea") or {}).get("Details") or {}
+            # Hiring-path eligibility (2026-08-28): 4 of the queue's 7 live
+            # federal postings were closed to the candidate (fed-internal /
+            # vet / mspouse paths only) - a USAF ORSA scored 0.91 and nearly
+            # got an application he was ineligible to submit. The candidate
+            # holds only "public" (and "graduates", the recent-grad path);
+            # a posting listing paths but none of his is not applyable, same
+            # as an already-closed one. Empty/missing paths fail OPEN.
+            paths = [str(p).lower() for p in ua_details.get("HiringPath") or []]
+            allowed = set(cfg.get("usajobs_hiring_paths",
+                                  ["public", "graduates"]))
+            if paths and not (set(paths) & allowed):
+                continue
             summary = ua_details.get("JobSummary") or ""
             quals = d.get("QualificationSummary") or ""
             apply_uri = d.get("ApplyURI")
@@ -1050,7 +1062,8 @@ async def ingest_usajobs(session: aiohttp.ClientSession, cfg: dict) -> list:
                           "salary": salary, "posting": True,
                           "close_date": close or None,
                           "department": d.get("DepartmentName"),
-                          "matched_keyword": kw},
+                          "matched_keyword": kw,
+                          "hiring_paths": paths or None},
             })
     print(f"[USAJOBS] {len(docs)} open federal postings ingested")
     return docs[: cfg["max_per_source"]]
@@ -1414,7 +1427,12 @@ async def run_all_ingestion(output_dir: str, backfill: bool = False) -> str:
     from tenk_engine import ingest_tenk
 
     engines = [
-        ("nsf", ingest_nsf), ("nih", ingest_nih), ("sbir", ingest_sbir),
+        # sbir retired 2026-08-29: api.www.sbir.gov returns 403 on every
+        # query (browser UAs too — the public API is gone, not UA-blocked).
+        # 10 wasted queries/night. Re-enable only after a live curl succeeds;
+        # sbir.gov bulk CSV export is the documented alternative (see the
+        # comment above ingest_sbir).
+        ("nsf", ingest_nsf), ("nih", ingest_nih),
         ("arxiv", ingest_arxiv), ("yc", ingest_yc), ("hn_hiring", ingest_hn_hiring),
         ("ats_jobs", ingest_ats_boards), ("remoteok", ingest_remoteok),
         ("formd", ingest_formd),

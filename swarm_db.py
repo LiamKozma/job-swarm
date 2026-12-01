@@ -68,7 +68,10 @@ CREATE TABLE IF NOT EXISTS ats_boards (
     org_key      TEXT NOT NULL,
     provider     TEXT NOT NULL,           -- greenhouse | lever | ashby
     slug         TEXT NOT NULL,
-    status       TEXT NOT NULL,           -- resolved | miss
+    -- resolved | miss | dead (all-zero snapshots) | error (transient probe
+    -- failure, retried next night) | dropped (curated out via
+    -- target_boards.json drop[]; never polled, never overwritten by probes)
+    status       TEXT NOT NULL,
     last_checked TEXT NOT NULL,
     PRIMARY KEY (org_key, provider)
 );
@@ -210,6 +213,15 @@ def upsert_doc(conn: sqlite3.Connection, doc: dict) -> bool:
     A re-seen doc refreshes last_seen_at - the liveness signal for postings."""
     org_key = org_key_from_name(doc.get("org", ""))
     now = _now()
+    # last_seen_at = when the SOURCE served the doc (doc['seen_at'], set by
+    # the ATS engine at board-fetch time), not when analyze absorbed the
+    # payload. Upsert runs in the analyze job, often hours after ingest (GPU
+    # queue), while touch_docs_last_seen writes at ingest time; mixing the
+    # two clocks made past-cap postings look closed under js_graph's
+    # per-board 6 h liveness slack, and absorbing a backlog of old payloads
+    # made yesterday's (since-closed) postings look seen "now". Never moves
+    # last_seen_at backwards (MAX), never into the future.
+    seen = _valid_ts(doc.get("seen_at"), now)
     try:
         conn.execute(
             "INSERT INTO docs (doc_id, org_key, source, date, title, url, text, contacts, extra, added_at, last_seen_at) "
@@ -220,14 +232,49 @@ def upsert_doc(conn: sqlite3.Connection, doc: dict) -> bool:
                 (doc.get("text") or "")[:40_000],
                 json.dumps(doc.get("contacts") or {}),
                 json.dumps(doc.get("extra") or {}),
-                now, now,
+                now, seen,
             ),
         )
         return True
     except sqlite3.IntegrityError:
-        conn.execute("UPDATE docs SET last_seen_at = ? WHERE doc_id = ?",
-                     (now, doc["doc_id"]))
+        # Text refresh (2026-08-24): fetchers now recover descriptions the
+        # first ingest missed (Lever `lists`, deeper Workday details), but
+        # insert-once left 399 title-only docs frozen. A meaningfully longer
+        # text replaces the stored one and clears the embedding so the next
+        # analyze re-embeds real content instead of title-cosine noise.
+        # Longer-only, with a margin: never clobber good text with a thin
+        # re-fetch, never churn embeddings over minor posting edits.
+        new_text = (doc.get("text") or "")[:40_000]
+        row = conn.execute("SELECT text FROM docs WHERE doc_id = ?",
+                           (doc["doc_id"],)).fetchone()
+        old_text = (row[0] or "") if row else ""
+        old_len = len(old_text)
+        # Escaped-HTML self-heal (2026-08-25): a cleaned re-fetch is SHORTER
+        # than the stored escaped tag soup, so the longer-only rule would
+        # freeze dirty text forever - clean replaces dirty regardless of
+        # length. ("&lt;" only ever appears in text stored before the
+        # _clean_html fix; clean text can't contain it.)
+        dirty_heal = "&lt;" in old_text and "&lt;" not in new_text and new_text
+        if dirty_heal or len(new_text) > max(old_len * 2, old_len + 200):
+            conn.execute(
+                "UPDATE docs SET text = ?, embedding = NULL, "
+                "last_seen_at = MAX(COALESCE(last_seen_at, ''), ?) "
+                "WHERE doc_id = ?", (new_text, seen, doc["doc_id"]))
+        else:
+            conn.execute("UPDATE docs SET last_seen_at = MAX(COALESCE(last_seen_at, ''), ?) "
+                         "WHERE doc_id = ?", (seen, doc["doc_id"]))
         return False
+
+
+_TS_RE = re.compile(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}")
+
+
+def _valid_ts(ts, now: str) -> str:
+    """ts when it is a well-formed _now()-style UTC timestamp not after now,
+    else now."""
+    if isinstance(ts, str) and _TS_RE.fullmatch(ts) and ts <= now:
+        return ts
+    return now
 
 
 def touch_org(conn: sqlite3.Connection, name: str, source: str, website: Optional[str] = None) -> str:
@@ -359,34 +406,241 @@ def ats_resolution(conn, org_key: str):
     return {r["provider"]: (r["slug"], r["status"]) for r in rows}
 
 
-def store_ats_resolution(conn, org_key: str, provider: str, slug: str, status: str) -> None:
+def store_ats_resolution(conn, org_key: str, provider: str, slug: str, status: str,
+                         force: bool = False) -> bool:
+    """Upserts one (org, provider) board row. A 'dropped' row is a curation
+    decision (target_boards.json drop[]): probes, seeds and stale re-probes
+    must never resurrect it, so it is only overwritten with force=True (the
+    curated keep list). Returns True when the row was written."""
+    if not force and status != "dropped":
+        row = conn.execute(
+            "SELECT status FROM ats_boards WHERE org_key = ? AND provider = ?",
+            (org_key, provider)).fetchone()
+        if row is not None and row[0] == "dropped":
+            return False
     conn.execute(
         "INSERT OR REPLACE INTO ats_boards (org_key, provider, slug, status, last_checked) "
         "VALUES (?, ?, ?, ?, ?)",
         (org_key, provider, slug, status, _now()),
     )
+    return True
 
 
 def resolved_boards(conn) -> list:
+    """Boards to poll tonight. Only status='resolved' - 'dead', 'dropped',
+    'error' and 'miss' rows are never fetched."""
     return [dict(r) for r in conn.execute(
         "SELECT org_key, provider, slug FROM ats_boards WHERE status = 'resolved'"
     ).fetchall()]
 
 
-def unprobed_orgs(conn, limit: int) -> list:
+def drop_board(conn, org_key: str, provider: str, slug: str) -> int:
+    """Marks a curated-out board 'dropped' (stops polling; kept for history).
+    Matched on (provider, slug) across org_keys, because seed rows were keyed
+    by org_key_from_name(slug) while the curated file may use another key.
+    When no row matches, a 'dropped' row is inserted under org_key so a later
+    seed/probe cannot register the board. Returns rows changed."""
+    now = _now()
+    cur = conn.execute(
+        "UPDATE ats_boards SET status = 'dropped', last_checked = ? "
+        "WHERE provider = ? AND slug = ? AND status != 'dropped'",
+        (now, provider, slug))
+    n = cur.rowcount
+    if not conn.execute("SELECT 1 FROM ats_boards WHERE provider = ? AND slug = ?",
+                        (provider, slug)).fetchone():
+        row = conn.execute(
+            "SELECT status FROM ats_boards WHERE org_key = ? AND provider = ?",
+            (org_key, provider)).fetchone()
+        # Don't clobber a DIFFERENT, still-resolved slug for this org (e.g.
+        # the org's real board after a slug-collision drop).
+        if row is None or row[0] != "resolved":
+            store_ats_resolution(conn, org_key, provider, slug, "dropped")
+            n += 1
+    return n
+
+
+def ensure_org(conn, org_key: str, display_name: str, source: str) -> None:
+    """Org row under an EXPLICIT key (curated boards carry their own org_key,
+    which need not equal org_key_from_name(display_name) - e.g. HRT is keyed
+    'wehrtyou'). Adds `source` to an existing row's sources."""
+    row = conn.execute("SELECT sources FROM orgs WHERE org_key = ?", (org_key,)).fetchone()
+    now = _now()
+    if row is None:
+        conn.execute(
+            "INSERT INTO orgs (org_key, display_name, sources, first_seen, last_seen) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (org_key, display_name, json.dumps([source]), now, now))
+    else:
+        srcs = set(json.loads(row[0] or "[]"))
+        if source not in srcs:
+            conn.execute("UPDATE orgs SET sources = ? WHERE org_key = ?",
+                         (json.dumps(sorted(srcs | {source})), org_key))
+
+
+def touch_docs_last_seen(conn, doc_ids, chunk: int = 500, seen_at: Optional[str] = None) -> int:
+    """Liveness for EVERY posting a board served tonight, including those past
+    the per-board store cap (2026-09-28 audit: 584 docs had last_seen_at
+    frozen on 08-25 because the cap stopped re-serving them, so live roles
+    aged out of the 10-day pool and closure detection was blind). Only ids
+    present in a successful fetch are touched; anything absent keeps its old
+    last_seen_at and ages out - that is the closure signal. Returns the
+    number of existing docs refreshed."""
+    ids = list(dict.fromkeys(doc_ids))
+    now = _valid_ts(seen_at, _now())
+    n = 0
+    for i in range(0, len(ids), chunk):
+        part = ids[i:i + chunk]
+        cur = conn.execute(
+            f"UPDATE docs SET last_seen_at = MAX(COALESCE(last_seen_at, ''), ?) "
+            f"WHERE source = 'ats_jobs' "
+            f"AND doc_id IN ({','.join('?' for _ in part)})", (now, *part))
+        n += cur.rowcount
+    return n
+
+
+def demote_dead_boards(conn, min_snaps: int = 5, min_days: int = 14) -> list:
+    """2026-08-25 audit: 38 'resolved' boards (13 of them quant firms, in
+    campus season) had returned zero jobs on EVERY snapshot since day one —
+    guessed seed slugs registered as resolved without validation, and a 404
+    fetch records a silent 0-count snapshot forever. A resolved board whose
+    every snapshot is zero across >= min_snaps snapshots spanning >=
+    min_days is demoted to status='dead': skipped by resolved_boards, kept
+    for history, revivable by a future re-probe."""
+    rows = conn.execute(
+        "SELECT b.org_key, b.provider, b.slug FROM ats_boards b "
+        "WHERE b.status = 'resolved' "
+        "AND (SELECT COUNT(*) FROM board_snapshots s "
+        "     WHERE s.org_key = b.org_key) >= ? "
+        "AND NOT EXISTS (SELECT 1 FROM board_snapshots s "
+        "     WHERE s.org_key = b.org_key AND s.n_total > 0) "
+        "AND (SELECT julianday('now') - julianday(MIN(s.snap_date)) "
+        "     FROM board_snapshots s WHERE s.org_key = b.org_key) >= ?",
+        (min_snaps, min_days)).fetchall()
+    for r in rows:
+        conn.execute(
+            "UPDATE ats_boards SET status = 'dead' "
+            "WHERE org_key = ? AND provider = ?",
+            (r["org_key"], r["provider"]))
+    return [dict(r) for r in rows]
+
+
+def _org_probe_eligible(sources_json: str, skip_sources) -> bool:
+    """An org is worth slug-probing when at least one of its sources is NOT
+    a low-yield registry feed (see ats_probe_skip_sources in config)."""
+    if not skip_sources:
+        return True
+    try:
+        srcs = set(json.loads(sources_json or "[]"))
+    except (ValueError, TypeError):
+        return True
+    return bool(srcs - set(skip_sources)) or not srcs
+
+
+_PROBE_ORG_FILTER = (
+    "o.status NOT IN ('contacted', 'rejected') "
+    "AND o.display_name NOT LIKE '% · %' "
+    "AND o.display_name NOT LIKE '% group' ")
+
+
+def _filtered_orgs(conn, where_sql: str, params: tuple, limit: int,
+                   skip_sources, order_sql: str) -> list:
+    """Runs an org selector and applies the source-yield filter in Python
+    (portable: no reliance on the SQLite JSON1 build), stopping at limit."""
+    rows = conn.execute(
+        "SELECT o.org_key, o.display_name, o.website, o.sources FROM orgs o "
+        f"WHERE {_PROBE_ORG_FILTER} AND {where_sql} ORDER BY {order_sql}",
+        params).fetchall()
+    out = []
+    for r in rows:
+        if len(out) >= limit:
+            break
+        if _org_probe_eligible(r["sources"], skip_sources):
+            out.append(dict(r))
+    return out
+
+
+def stale_miss_orgs(conn, limit: int, days: int = 90, skip_sources=()) -> list:
+    """Orgs whose every board probe missed, none checked within `days` —
+    eligible for re-probe (2026-08-25 audit: misses were permanent, so an
+    org that moved ATS providers — Mistral, Plaid — could never be
+    re-found). Orgs with a resolved board are excluded. A 'dropped' row does
+    not exclude the org (the prober skips that provider): a board-level drop
+    (dead slug / slug collision - Mistral, Essential AI) must not freeze an
+    on-lane org out of discovery forever; org-level curation is enforced by
+    the caller's blocked-org set."""
+    return _filtered_orgs(
+        conn,
+        "EXISTS (SELECT 1 FROM ats_boards b WHERE b.org_key = o.org_key) "
+        "AND NOT EXISTS (SELECT 1 FROM ats_boards b "
+        "    WHERE b.org_key = o.org_key AND (b.status = 'resolved' "
+        f"    OR b.last_checked > datetime('now', '-{int(days)} days'))) ",
+        (), limit, skip_sources,
+        "(SELECT MIN(b.last_checked) FROM ats_boards b WHERE b.org_key = o.org_key) ASC")
+
+
+def unprobed_orgs(conn, limit: int, skip_sources=()) -> list:
     """Orgs never probed for an ATS board, oldest-seen first.
     PI-level orgs ('Name · Institution') and arXiv author pseudo-orgs
-    ('Name group') never have careers boards - don't waste probe budget."""
-    rows = conn.execute(
-        "SELECT o.org_key, o.display_name, o.website FROM orgs o "
-        "WHERE o.status NOT IN ('contacted', 'rejected') "
-        "AND o.display_name NOT LIKE '% · %' "
-        "AND o.display_name NOT LIKE '% group' "
-        "AND NOT EXISTS (SELECT 1 FROM ats_boards b WHERE b.org_key = o.org_key) "
-        "ORDER BY o.first_seen ASC LIMIT ?",
-        (limit,),
-    ).fetchall()
-    return [dict(r) for r in rows]
+    ('Name group') never have careers boards - don't waste probe budget.
+    Orgs known only from low-yield registry sources are skipped (2026-09-28:
+    sos_co 7/3,440, sos_ny 2/1,055, formd 5/1,071 resolved)."""
+    return _filtered_orgs(
+        conn,
+        "NOT EXISTS (SELECT 1 FROM ats_boards b WHERE b.org_key = o.org_key) ",
+        (), limit, skip_sources, "o.first_seen ASC")
+
+
+def error_retry_orgs(conn, limit: int, hours: int = 20, skip_sources=()) -> list:
+    """Orgs with a transient-error probe row older than `hours` (timeouts,
+    429/5xx, connection resets). Those used to be cached as 'miss' for 90
+    days; now they are retried the next night. Each dict also carries the
+    list of errored providers so only those are re-probed."""
+    orgs = _filtered_orgs(
+        conn,
+        "EXISTS (SELECT 1 FROM ats_boards b WHERE b.org_key = o.org_key "
+        "    AND b.status = 'error' "
+        f"    AND b.last_checked <= datetime('now', '-{int(hours)} hours')) ",
+        (), limit, skip_sources, "o.last_seen DESC")
+    for o in orgs:
+        o["providers"] = [r[0] for r in conn.execute(
+            "SELECT provider FROM ats_boards WHERE org_key = ? AND status = 'error'",
+            (o["org_key"],)).fetchall()]
+    return orgs
+
+
+def dead_board_orgs(conn, limit: int, recheck_days: int = 7, skip_sources=()) -> list:
+    """Orgs whose polled board was demoted 'dead' and that have no other
+    resolved board - usually a provider move (Benchling: greenhouse went
+    empty 08-26, its Ashby board was never re-probed because the stale-miss
+    path waits 90 days). Re-probed promptly on every provider, at most once
+    per `recheck_days`."""
+    return _filtered_orgs(
+        conn,
+        "EXISTS (SELECT 1 FROM ats_boards b WHERE b.org_key = o.org_key "
+        "    AND b.status = 'dead') "
+        "AND NOT EXISTS (SELECT 1 FROM ats_boards b WHERE b.org_key = o.org_key "
+        "    AND b.status = 'resolved') "
+        "AND NOT EXISTS (SELECT 1 FROM ats_boards b WHERE b.org_key = o.org_key "
+        "    AND b.status IN ('miss', 'error') "
+        f"    AND b.last_checked > datetime('now', '-{int(recheck_days)} days')) ",
+        (), limit, skip_sources, "o.last_seen DESC")
+
+
+def all_miss_orgs(conn, skip_sources=()) -> list:
+    """Every probe-eligible org whose board rows are all 'miss' (or
+    board-level 'dropped'), with the slugs that were tried (for the
+    slug-candidate v2 backlog re-probe)."""
+    orgs = _filtered_orgs(
+        conn,
+        "EXISTS (SELECT 1 FROM ats_boards b WHERE b.org_key = o.org_key "
+        "    AND b.status = 'miss') "
+        "AND NOT EXISTS (SELECT 1 FROM ats_boards b WHERE b.org_key = o.org_key "
+        "    AND b.status NOT IN ('miss', 'dropped')) ",
+        (), 10**9, skip_sources, "o.last_seen DESC")
+    for o in orgs:
+        o["tried"] = sorted({r[0] for r in conn.execute(
+            "SELECT slug FROM ats_boards WHERE org_key = ?", (o["org_key"],)).fetchall()})
+    return orgs
 
 
 def record_board_snapshot(conn, org_key: str, n_total: int, n_relevant: int) -> None:
@@ -411,12 +665,21 @@ def board_snapshot_series(conn, org_key: str, days: int = 28) -> list:
 def recent_docs_by_source(conn, sources: tuple, days: int = 10) -> list:
     """Recently-SEEN embedded docs from the given sources (review-queue
     sections). Filters on last_seen_at, so a posting still live on its board
-    stays included however long ago it was first discovered; days_open carries
-    how long it has been in the corpus (the hard-to-fill signal)."""
+    stays included however long ago it was first discovered.
+
+    days_open comes from the ATS-reported posting date (docs.date), falling
+    back to added_at only when the board gave none. It used to be added_at
+    unconditionally, which was harmless while every board was crawled nightly
+    (first-seen ~= posted) but broke on 2026-08-26: the board additions plus
+    the widened title gate surfaced months-old inventory as "0d" and the whole
+    slate rode the Day-1 freshness boost (Chai's June-2025 evergreen included).
+    julianday() returns NULL on a malformed date string, so the COALESCE also
+    covers bad dates; a future-dated posting clamps to 0 below."""
     placeholders = ",".join("?" for _ in sources)
     rows = conn.execute(
         f"SELECT doc_id, org_key, source, date, title, url, contacts, extra, embedding, "
-        f"added_at, round(julianday('now') - julianday(added_at), 1) AS days_open "
+        f"added_at, round(julianday('now') - COALESCE(julianday(date), julianday(added_at)), 1)"
+        f" AS days_open "
         f"FROM docs WHERE source IN ({placeholders}) "
         f"AND COALESCE(last_seen_at, added_at) >= datetime('now', ?) "
         f"AND embedding IS NOT NULL",
@@ -427,7 +690,7 @@ def recent_docs_by_source(conn, sources: tuple, days: int = 10) -> list:
         out.append({
             "doc_id": r["doc_id"], "org_key": r["org_key"], "source": r["source"],
             "date": r["date"], "title": r["title"], "url": r["url"],
-            "days_open": float(r["days_open"] or 0.0),
+            "days_open": max(0.0, float(r["days_open"] or 0.0)),
             "contacts": json.loads(r["contacts"] or "{}"),
             "extra": json.loads(r["extra"] or "{}"),
             "embedding": np.frombuffer(r["embedding"], dtype=np.float32),
@@ -448,11 +711,17 @@ def mark_payload_processed(conn, fname: str, n_docs: int) -> None:
     )
 
 
-def store_memo(conn, org_key: str, run_date: str, subject: str, body: str, contacts: dict) -> None:
+def store_contact(conn, org_key: str, run_date: str, contacts: dict) -> None:
+    """Record tonight's contact channels for an org.
+
+    Replaces store_memo (retired 2026-07-15 with the drafter). subject/body
+    stay in the table as nullable columns so historical drafts remain
+    readable; nothing writes them any more.
+    """
     conn.execute(
         "INSERT OR REPLACE INTO memos (org_key, run_date, subject, body, contacts, status) "
-        "VALUES (?, ?, ?, ?, ?, 'draft')",
-        (org_key, run_date, subject, body, json.dumps(contacts)),
+        "VALUES (?, ?, NULL, NULL, ?, 'draft')",
+        (org_key, run_date, json.dumps(contacts)),
     )
 
 
